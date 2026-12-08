@@ -1,4 +1,5 @@
-import {getLocalTimezoneOffset, calculateAchievements, AchievementConfig, AchievementProgress} from 'client/pages/ProfilePage.js';
+import type {AchievementConfig, AchievementProgress} from 'client/pages/ProfilePage.js';
+import {getLocalTimezoneOffset, calculateAchievements} from 'client/pages/ProfilePage.js';
 
 describe('ProfilePage utilities', () => {
   describe('getLocalTimezoneOffset', () => {

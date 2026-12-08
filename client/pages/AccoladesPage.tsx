@@ -10,12 +10,13 @@ import {
   getDailyHighlights,
   listMatchDays
 } from "proto/highlights_service-HighlightsService_connectquery.js";
-import {
+import type {
   GetDailyHighlightsResponse,
   ListMatchDaysResponse
 } from "proto/highlights_service_pb.js";
 import {create} from "@bufbuild/protobuf";
-import {Date as RpcDate, DateSchema} from "proto/common_pb.js";
+import type {Date as RpcDate} from "proto/common_pb.js";
+import {DateSchema} from "proto/common_pb.js";
 import {AccoladeCard} from "client/components/AccoladeCard.js";
 import {ErrorState} from "client/components/ErrorState.js";
 import {LoadingState} from "client/components/LoadingState.js";

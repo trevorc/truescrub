@@ -8,6 +8,7 @@ import type {Transport} from "@connectrpc/connect";
 import {getProfile, getSkillHistory} from 'proto/profile_service-ProfileService_connectquery.js';
 import {ErrorState} from 'client/components/ErrorState.js';
 import {LoadingState} from 'client/components/LoadingState.js';
+import type {TooltipProps} from 'recharts';
 import {
   Area,
   ComposedChart,
@@ -15,7 +16,6 @@ import {
   ResponsiveContainer,
   Scatter,
   Tooltip,
-  TooltipProps,
   XAxis,
   YAxis
 } from 'recharts';

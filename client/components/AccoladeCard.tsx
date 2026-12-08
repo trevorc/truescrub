@@ -1,6 +1,6 @@
 import type React from "react";
 import {useState} from "react";
-import {Accolade} from "proto/highlights_service_pb.js";
+import type {Accolade} from "proto/highlights_service_pb.js";
 
 import acc_grand_slamma_jamma from "client/components/accolades/grand_slamma_jamma.png";
 import acc_moral_support from "client/components/accolades/moral_support.png";

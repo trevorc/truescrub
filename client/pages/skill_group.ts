@@ -1,4 +1,4 @@
-import {SkillGroupConfiguration} from 'truescrub/proto/profile_pb.js';
+import type {SkillGroupConfiguration} from 'truescrub/proto/profile_pb.js';
 
 /**
  * Derives the skill group name for a given MMR from the provided configuration.

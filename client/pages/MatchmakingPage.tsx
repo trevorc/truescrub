@@ -9,9 +9,10 @@ import type {Transport} from "@connectrpc/connect";
 
 import {computeMatchmaking} from "proto/matchmaking_service-MatchmakingService_connectquery.js";
 import type {ComputeMatchmakingRequest} from "proto/matchmaking_service_pb.js";
-import {Match, PlayerSelectionSchema, RoundSelectionSchema} from "proto/matchmaking_service_pb.js";
+import type {Match} from "proto/matchmaking_service_pb.js";
+import {PlayerSelectionSchema, RoundSelectionSchema} from "proto/matchmaking_service_pb.js";
 import {create} from "@bufbuild/protobuf";
-import {Player} from "proto/common_pb.js";
+import type {Player} from "proto/common_pb.js";
 import chicken_war_png from "client/pages/img/chicken_war.png";
 import {ErrorState} from "client/components/ErrorState.js";
 import {LoadingState} from "client/components/LoadingState.js";

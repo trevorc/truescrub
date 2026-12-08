@@ -1,4 +1,4 @@
-import {Transport} from "@connectrpc/connect";
+import type {Transport} from "@connectrpc/connect";
 import {createGrpcWebTransport} from "@connectrpc/connect-web";
 import {QueryClient} from "@tanstack/react-query";
 
