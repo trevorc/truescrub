@@ -57,7 +57,7 @@ export function erf(x: number): number {
 const GLOBAL_MU = 1000.0;
 const GLOBAL_SIGMA = 250.0;
 
-export function calculatePercentileBounds(mu: number, sigma: number, zScore: number = 2.0) {
+export function calculatePercentileBounds(mu: number, sigma: number, zScore: number = 2.0): { lower: number; upper: number } {
   const lower_skill = mu - zScore * sigma;
   const upper_skill = mu + zScore * sigma;
 
@@ -112,7 +112,7 @@ export const leaderboardSeasonRoute = createRoute({
   }
 });
 
-export function LeaderboardPage({routeSeasonId}: { routeSeasonId?: string }) {
+export function LeaderboardPage({routeSeasonId}: { routeSeasonId?: string }): React.JSX.Element {
   const transport = useTransport();
   const parsedSeasonId = routeSeasonId ? parseInt(routeSeasonId, 10) : undefined;
   const [showSpecialSkillGroups, setShowSpecialSkillGroups] = useState(false);

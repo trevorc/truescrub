@@ -1,3 +1,4 @@
+import type React from "react";
 import {useState} from "react";
 import {Accolade} from "proto/highlights_service_pb.js";
 
@@ -53,7 +54,7 @@ const ACCOLADES: Record<string, string> = {
   "Brick": acc_brick,
 };
 
-export function AccoladeCard({accolade, playerName}: { accolade: Accolade, playerName: string }) {
+export function AccoladeCard({accolade, playerName}: { accolade: Accolade, playerName: string }): React.JSX.Element {
   const [imgError, setImgError] = useState(false);
   const imgSrc = imgError ? chicken_png : ACCOLADES[accolade.name];
 

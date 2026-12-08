@@ -1,3 +1,4 @@
+import type React from 'react';
 import {useMemo} from 'react';
 import {Link} from '@tanstack/react-router';
 
@@ -16,7 +17,7 @@ const MESSAGES = [
   "Rush B? More like rush 404.",
 ];
 
-export function NotFoundPage() {
+export function NotFoundPage(): React.JSX.Element {
   const chickenSrc = useMemo(() => {
     return CHICKENS[Math.floor(Math.random() * CHICKENS.length)];
   }, []);

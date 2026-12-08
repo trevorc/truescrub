@@ -1,3 +1,4 @@
+import type React from "react";
 import {createRouter, RouterProvider,} from "@tanstack/react-router";
 import {TransportProvider} from "@connectrpc/connect-query";
 import {QueryClientProvider} from "@tanstack/react-query";
@@ -41,7 +42,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-export function TrueScrubClient() {
+export function TrueScrubClient(): React.JSX.Element {
   return (
       <TransportProvider transport={transport}>
         <QueryClientProvider client={queryClient}>

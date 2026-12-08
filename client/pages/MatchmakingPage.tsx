@@ -1,3 +1,4 @@
+import type React from "react";
 import {useState} from "react";
 import {Link, createRoute} from "@tanstack/react-router";
 import {rootRoute} from "client/RootRoute.js";
@@ -354,7 +355,7 @@ export function MatchmakingPage({
   isLatest?: boolean;
   routeSeasonId?: string;
   playerSearch?: string[];
-}) {
+}): React.JSX.Element {
   const transport = useTransport();
   const seasonId = routeSeasonId ? (isNaN(parseInt(routeSeasonId, 10))
       ? undefined : parseInt(routeSeasonId, 10)) : undefined;

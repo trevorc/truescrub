@@ -1,3 +1,4 @@
+import type React from "react";
 import {useEffect} from "react";
 import {rootRoute} from "client/RootRoute.js";
 import {createRoute, useLocation, useNavigate} from "@tanstack/react-router";
@@ -76,7 +77,7 @@ export const accoladesRoute = createRoute({
   component: AccoladesPage,
 });
 
-export function AccoladesPage() {
+export function AccoladesPage(): React.JSX.Element {
   const transport = useTransport();
   const location = useLocation();
   const navigate = useNavigate();

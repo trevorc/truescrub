@@ -1,3 +1,4 @@
+import type React from "react";
 import {createRoute, Link} from "@tanstack/react-router";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {useTransport} from "@connectrpc/connect-query";
@@ -15,7 +16,7 @@ export const indexRoute = createRoute({
   component: HomePage,
 });
 
-export function HomePage() {
+export function HomePage(): React.JSX.Element {
   const transport = useTransport();
   const {data: {availableSeasons}} = useSuspenseQuery(availableSeasonsQueryOptions(transport));
   const {data: {siteName, tagline}} = useSuspenseQuery(brandQueryOptions(transport));

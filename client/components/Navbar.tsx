@@ -1,10 +1,11 @@
+import type React from "react";
 import {Link} from "@tanstack/react-router";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {brandQueryOptions} from "client/api/brand.js";
 import {availableSeasonsQueryOptions, getLatestSeasonPath} from "client/api/seasons.js";
 import {useTransport} from "@connectrpc/connect-query";
 
-export function Navbar() {
+export function Navbar(): React.JSX.Element {
   const transport = useTransport();
   const {data: brandData} = useSuspenseQuery(brandQueryOptions(transport));
   const { data: {availableSeasons} } = useSuspenseQuery(availableSeasonsQueryOptions(transport));

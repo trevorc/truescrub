@@ -1,3 +1,4 @@
+import type React from "react";
 import {useEffect, useState} from "react";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {brandQueryOptions} from "client/api/brand.js";
@@ -27,7 +28,7 @@ const quips = (siteName: string) => [
   "The chicken doesn't know what a defuse kit is. The chicken is just here for the vibes.",
 ];
 
-export function Footer() {
+export function Footer(): React.JSX.Element {
   const [quip, setQuip] = useState("");
   const transport = useTransport();
   const {data: {siteName}} = useSuspenseQuery(brandQueryOptions(transport));

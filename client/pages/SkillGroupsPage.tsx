@@ -50,7 +50,7 @@ export function getSkillGroupDisplayBounds(
   return {lowerBound, upperBound};
 }
 
-export function SkillGroupsPage() {
+export function SkillGroupsPage(): React.JSX.Element {
   const config = React.useMemo(() => fromJson(SkillGroupConfigurationSchema, skillGroupsJson), []);
 
   return (

@@ -1,3 +1,4 @@
+import type React from "react";
 import {Outlet} from "@tanstack/react-router";
 import {Navbar} from "client/components/Navbar.js";
 import {Footer} from "client/components/Footer.js";
@@ -7,7 +8,7 @@ import {useTransport} from "@connectrpc/connect-query";
 import {Suspense} from "react";
 import {LoadingState} from "client/components/LoadingState.js";
 
-export function RootLayout() {
+export function RootLayout(): React.JSX.Element {
   const transport = useTransport();
   const {data} = useSuspenseQuery(brandQueryOptions(transport));
 

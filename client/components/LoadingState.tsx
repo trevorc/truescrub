@@ -1,3 +1,4 @@
+import type React from "react";
 import {useState} from "react";
 
 import chicken1 from "client/components/chickens/chicken_ui.png";
@@ -31,7 +32,7 @@ function getRandomFact(): string {
   return CHICKEN_FACTS[Math.floor(Math.random() * CHICKEN_FACTS.length)];
 }
 
-export function LoadingState({message}: { message?: string }) {
+export function LoadingState({message}: { message?: string }): React.JSX.Element {
   const [chicken] = useState(getRandomLoadingChicken);
   const [fact] = useState(getRandomFact);
 

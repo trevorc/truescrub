@@ -1,3 +1,4 @@
+import type React from 'react';
 import {useMemo, useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {createQueryOptions, useTransport} from '@connectrpc/connect-query';
@@ -9,7 +10,7 @@ import {ErrorState} from 'client/components/ErrorState.js';
 export const playerTeamRecordsQueryOptions = (playerId: bigint, transport: Transport) =>
     createQueryOptions(getPlayerTeamRecords, {playerId}, {transport});
 
-export function TeamRecordsTab({playerId}: { playerId: bigint }) {
+export function TeamRecordsTab({playerId}: { playerId: bigint }): React.JSX.Element {
   const transport = useTransport();
   const {data, isLoading, error} = useQuery(playerTeamRecordsQueryOptions(playerId, transport));
   const [sortField, setSortField] = useState<'played' | 'won' | 'winrate'>('played');

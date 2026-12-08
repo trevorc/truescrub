@@ -1,3 +1,4 @@
+import type React from "react";
 import {useState} from "react";
 
 import error1 from "client/components/img/chicken_error.png";
@@ -10,7 +11,7 @@ function getRandomErrorChicken(): string {
   return ERROR_CHICKENS[Math.floor(Math.random() * ERROR_CHICKENS.length)];
 }
 
-export function ErrorState({message}: { message?: string }) {
+export function ErrorState({message}: { message?: string }): React.JSX.Element {
   const [chicken] = useState(getRandomErrorChicken);
 
   return (

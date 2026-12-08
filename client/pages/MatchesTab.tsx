@@ -1,3 +1,4 @@
+import type React from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {createQueryOptions, useTransport} from '@connectrpc/connect-query';
 import type {Transport} from '@connectrpc/connect';
@@ -7,7 +8,7 @@ import {ErrorState} from 'client/components/ErrorState.js';
 
 export const playerRoundsQueryOptions = (playerId: bigint, transport: Transport) => createQueryOptions(getPlayerRounds, {playerId}, {transport});
 
-export function MatchesTab({playerId}: { playerId: bigint }) {
+export function MatchesTab({playerId}: { playerId: bigint }): React.JSX.Element {
   const transport = useTransport();
   const {data, isLoading, error} = useQuery(playerRoundsQueryOptions(playerId, transport));
 

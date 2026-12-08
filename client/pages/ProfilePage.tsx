@@ -151,7 +151,7 @@ export function calculateAchievements(
   };
 }
 
-export function getLocalTimezoneOffset(date: Date = new Date()) {
+export function getLocalTimezoneOffset(date: Date = new Date()): string {
   const offsetMinutes = -date.getTimezoneOffset();
   const sign = offsetMinutes >= 0 ? '+' : '-';
   const absMinutes = Math.abs(offsetMinutes);
@@ -225,7 +225,7 @@ function seasonLabel(season: number): string {
   return season === 0 ? "all" : `${season}`;
 }
 
-export function ProfilePage({routePlayerId}: { routePlayerId?: string }) {
+export function ProfilePage({routePlayerId}: { routePlayerId?: string }): React.JSX.Element {
   const transport = useTransport();
   const id = BigInt(routePlayerId || '0');
   const skillGroupsConfig = React.useMemo(() => fromJson(SkillGroupConfigurationSchema, skillGroupsJson), []);
@@ -328,7 +328,7 @@ export function ProfilePage({routePlayerId}: { routePlayerId?: string }) {
   );
 }
 
-export function OverviewTab({routePlayerId}: { routePlayerId?: string }) {
+export function OverviewTab({routePlayerId}: { routePlayerId?: string }): React.JSX.Element | null {
   const transport = useTransport();
   const id = BigInt(routePlayerId || '0');
   const skillGroupsConfig = React.useMemo(() => fromJson(SkillGroupConfigurationSchema, skillGroupsJson), []);
