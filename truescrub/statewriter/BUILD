@@ -52,7 +52,10 @@ py_library(
 py_library(
     name = "statewriter",
     srcs = ["__init__.py"],
-    visibility = ["//visibility:public"],
+    visibility = [
+        "//tests:__pkg__",
+        "//truescrub:__subpackages__",
+    ],
     deps = [
         ":game_state_log",
         ":segmented_log",

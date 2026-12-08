@@ -2,20 +2,17 @@ load("@protobuf//bazel/toolchains:proto_lang_toolchain.bzl", "proto_lang_toolcha
 load("//client:rules/sws.bzl", "binary_toolchain")
 load(":pyinfo_wrapper.bzl", "pyinfo_wrapper")
 
-package(default_visibility = ["//visibility:public"])
-
 # --- Python Proto Toolchain ---
 
 pyinfo_wrapper(
     name = "pypi_protobuf",
     target = "@pypi//protobuf",
-    visibility = ["//visibility:public"],
 )
 
 pyinfo_wrapper(
     name = "pypi_grpcio",
     target = "@pypi//grpcio",
-    visibility = ["//visibility:public"],
+    visibility = ["//proto:__pkg__"],
 )
 
 proto_lang_toolchain(

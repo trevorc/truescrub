@@ -3,7 +3,11 @@ load("@grpc//bazel:python_rules.bzl", "py_grpc_library")
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@protobuf//bazel:py_proto_library.bzl", "py_proto_library")
 
-package(default_visibility = ["//visibility:public"])
+package(default_visibility = [
+    "//client:__subpackages__",
+    "//tests:__pkg__",
+    "//truescrub:__subpackages__",
+])
 
 proto_library(
     name = "common_proto",

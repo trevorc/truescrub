@@ -134,7 +134,6 @@ esbuild(
     output_dir = True,
     sourcemap = None,
     tsconfig = "//:tsconfig",
-    visibility = ["//visibility:public"],
     deps = [":client_ts"],
 )
 
