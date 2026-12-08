@@ -6,8 +6,7 @@ const config: Config.InitialOptions = {
   setupFiles: ['<rootDir>/client/testSetup.js'],
   moduleDirectories: ['node_modules', '<rootDir>'],
   moduleNameMapper: {
-    '\\.(png|svg)$': '<rootDir>/client/fileMock.js',
-    '^../google/type/(.*)$': '<rootDir>/node_modules/@buf/googleapis_googleapis.bufbuild_es/google/type/$1'
+    '\\.(png|svg)$': '<rootDir>/client/fileMock.js'
   },
   collectCoverage: true,
   collectCoverageFrom: [

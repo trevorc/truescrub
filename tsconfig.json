@@ -8,10 +8,7 @@
     "paths": {
       "proto/*": ["./proto/*"],
       "client/*": ["./client/*"],
-      "truescrub/*": ["./truescrub/*"],
-      "../google/type/*": [
-        "./node_modules/@buf/googleapis_googleapis.bufbuild_es/google/type/*"
-      ]
+      "truescrub/*": ["./truescrub/*"]
     },
     "jsx": "react-jsx",
     "sourceMap": false,
