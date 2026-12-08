@@ -376,8 +376,6 @@ export function OverviewTab({routePlayerId}: { routePlayerId?: string }) {
 
   const {
     player,
-    roundsWon,
-    roundsLost,
     seasonSkills,
     overallRating,
     seasonRatings,

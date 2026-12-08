@@ -1,7 +1,6 @@
 import {useState} from "react";
 import {Link, createRoute} from "@tanstack/react-router";
 import {rootRoute} from "client/RootRoute.js";
-import type {QueryClient} from "@tanstack/react-query";
 import {useQuery, useSuspenseQuery} from "@tanstack/react-query";
 import {createQueryOptions, useTransport} from "@connectrpc/connect-query";
 import {availableSeasonsQueryOptions, getLatestSeasonId} from "client/api/seasons.js";
@@ -294,7 +293,7 @@ export const matchmakingRoute = createRoute({
   },
   loaderDeps: ({ search }) => search,
   loader: async ({context: {queryClient, transport}, deps: search}) => {
-    const seasons = await queryClient.ensureQueryData(availableSeasonsQueryOptions(transport));
+    await queryClient.ensureQueryData(availableSeasonsQueryOptions(transport));
     const urlPlayerIds = new Set(search.player.filter(Boolean).map(BigInt));
     const selection: ComputeMatchmakingRequest["selection"] = {
       case: 'playerSelection',
@@ -313,7 +312,7 @@ export const matchmakingLatestRoute = createRoute({
     return <MatchmakingPage isLatest={true} playerSearch={player}/>;
   },
   loaderDeps: ({ search }) => search,
-  loader: async ({context: {queryClient, transport}, deps: search}) => {
+  loader: async ({context: {queryClient, transport}}) => {
     await queryClient.ensureQueryData(availableSeasonsQueryOptions(transport));
     const selection: ComputeMatchmakingRequest["selection"] = {
       case: 'roundSelection',
@@ -334,7 +333,7 @@ export const matchmakingSeasonRoute = createRoute({
   },
   loaderDeps: ({ search }) => search,
   loader: async ({context: {queryClient, transport}, deps: search, params}) => {
-    const seasons = await queryClient.ensureQueryData(availableSeasonsQueryOptions(transport));
+    await queryClient.ensureQueryData(availableSeasonsQueryOptions(transport));
     const resolvedSeasonId = params.seasonId && !isNaN(parseInt(params.seasonId, 10))
         ? parseInt(params.seasonId, 10)
         : undefined;

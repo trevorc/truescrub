@@ -10,7 +10,6 @@ import {
   listMatchDays
 } from "proto/highlights_service-HighlightsService_connectquery.js";
 import {
-  Accolade,
   GetDailyHighlightsResponse,
   ListMatchDaysResponse
 } from "proto/highlights_service_pb.js";
@@ -19,8 +18,6 @@ import {Date as RpcDate, DateSchema} from "proto/common_pb.js";
 import {AccoladeCard} from "client/components/AccoladeCard.js";
 import {ErrorState} from "client/components/ErrorState.js";
 import {LoadingState} from "client/components/LoadingState.js";
-
-type AccoladeWithPlayer = { accolade: Accolade; playerName: string };
 
 export function formatMatchDayString(date: RpcDate): string {
   const m = String(date.month).padStart(2, '0');

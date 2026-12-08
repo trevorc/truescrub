@@ -1,4 +1,4 @@
-import React, {useMemo} from 'react';
+import {useMemo} from 'react';
 import {Link} from '@tanstack/react-router';
 
 import chicken1 from 'client/pages/chickens/404_chicken_1.png';

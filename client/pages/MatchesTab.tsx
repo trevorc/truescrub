@@ -1,4 +1,3 @@
-import React from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {createQueryOptions, useTransport} from '@connectrpc/connect-query';
 import type {Transport} from '@connectrpc/connect';

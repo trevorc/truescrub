@@ -1,5 +1,4 @@
 import React, {useState} from 'react';
-import type {QueryClient} from '@tanstack/react-query';
 import {useQuery, useSuspenseQuery} from '@tanstack/react-query';
 import {createQueryOptions, useTransport} from '@connectrpc/connect-query';
 import {brandQueryOptions} from 'client/api/brand.js';
