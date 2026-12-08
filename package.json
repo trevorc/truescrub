@@ -31,10 +31,5 @@
     "ts-jest": "29.4.15",
     "typescript": "7.0.2",
     "whatwg-fetch": "3.6.20"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
   }
 }
