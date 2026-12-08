@@ -28,6 +28,48 @@ def bazel_k8s(target):
     local("bazel build {0}".format(target))
     k8s_yaml(manifest)
 
+def dev_tls_secret(name, namespace):
+    crt = "k8s/overlays/dev/tls.crt"
+    key = "k8s/overlays/dev/tls.key"
+    if not os.path.exists(crt):
+        local([
+            "openssl",
+            "req",
+            "-x509",
+            "-nodes",
+            "-days",
+            "3650",
+            "-newkey",
+            "rsa:2048",
+            "-keyout",
+            key,
+            "-out",
+            crt,
+            "-subj",
+            "/CN=localhost",
+            "-addext",
+            "subjectAltName = DNS:localhost",
+        ])
+    k8s_yaml(local(
+        [
+            "kubectl",
+            "create",
+            "secret",
+            "tls",
+            name,
+            "--namespace",
+            namespace,
+            "--cert",
+            crt,
+            "--key",
+            key,
+            "--dry-run=client",
+            "--output=yaml",
+        ],
+        quiet = True,
+    ))
+
 bazel_build("//truescrub:push", "truescrub")
 bazel_build("//client:push", "truescrub-client")
 bazel_k8s("//k8s/overlays/dev:manifests")
+dev_tls_secret("external-tls-secret", "envoy-gateway-system")

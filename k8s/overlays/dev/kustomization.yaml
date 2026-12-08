@@ -10,14 +10,6 @@ resources:
   - gateway_helm.yaml
 
 secretGenerator:
-  - name: external-tls-secret
-    namespace: envoy-gateway-system
-    type: kubernetes.io/tls
-    options:
-      disableNameSuffixHash: true
-    files:
-      - tls.crt=tls.crt
-      - tls.key=tls.key
   - name: truescrub
     namespace: truescrub
     literals:
