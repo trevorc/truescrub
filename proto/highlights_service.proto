@@ -41,12 +41,11 @@ message Accolade {
 
 message DailyHighlight {
   truescrub.rpc.common.Player player = 1;
-  truescrub.rpc.common.SkillInfo starting_skill = 2;
-  double impact_rating = 3;
-  RatingDetails rating_details = 4;
-  int32 rounds_played = 5;
-  int32 mvps = 6;
-  repeated Accolade accolades = 7;
+  double impact_rating = 2;
+  RatingDetails rating_details = 3;
+  int32 rounds_played = 4;
+  int32 mvps = 5;
+  repeated Accolade accolades = 6;
 }
 
 message TimeWindow {
@@ -54,19 +53,11 @@ message TimeWindow {
   google.protobuf.Timestamp end_exclusive = 2;
 }
 
-message SkillGroupChange {
-  int64 player_id = 1;
-  string steam_name = 2;
-  truescrub.rpc.common.SkillInfo previous_skill = 3;
-  truescrub.rpc.common.SkillInfo next_skill = 4;
-}
-
 message GetDailyHighlightsResponse {
   repeated TimeWindow time_windows = 1;
   int32 rounds_played = 2;
   map<string, int32> most_played_maps = 3;
   repeated DailyHighlight players = 4;
-  repeated SkillGroupChange season_skill_group_changes = 5;
 }
 
 service HighlightsService {

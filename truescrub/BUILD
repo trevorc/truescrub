@@ -73,7 +73,6 @@ py_library(
     deps = [
         ":accolades",
         ":db",
-        ":models",
         "//proto:common_py_pb2",
         "//proto:highlights_service_py_pb2",
     ],
