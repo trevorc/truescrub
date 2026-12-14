@@ -243,6 +243,21 @@ class TestEmptyLatestSegment:
       with pytest.raises(NonIncreasingRecordIdError):
         writer.append(make_test_entry(1))
 
+  @pytest.mark.parametrize('kind', EMPTY_SEGMENT_KINDS)
+  def test_writer_rejects_id_below_empty_segment_name(
+      self, log, tmp_path, kind):
+    """An id between the last record and the empty segment's name would
+    land in a segment named for a later id, where fetch() cannot find it."""
+    make_empty_segment(tmp_path, 8, kind)
+
+    with log.writer() as writer:
+      with pytest.raises(NonIncreasingRecordIdError):
+        writer.append(make_test_entry(6))
+      writer.append(make_test_entry(8))
+
+    with log.reader() as reader:
+      assert [r.game_state_id for r in reader.fetch(8)] == [8]
+
 
 if __name__ == '__main__':
   raise SystemExit(pytest.main(["-xv", __file__]))

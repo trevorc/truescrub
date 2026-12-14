@@ -216,6 +216,10 @@ class StateLogWriter:
     if self._last_id is not None and record_id <= self._last_id:
       raise NonIncreasingRecordIdError(
         f'record id {record_id} does not exceed previous id {self._last_id}')
+    if self._last_id is not None and record_id < self._segment.first_id:
+      raise NonIncreasingRecordIdError(
+        f'record id {record_id} is below the id {self._segment.first_id}'
+        f' that segment {self._segment.path.name} is named for')
 
     if (self._segment.estimated_size > self._max_bytes
         and record_id > self._segment.first_id):
