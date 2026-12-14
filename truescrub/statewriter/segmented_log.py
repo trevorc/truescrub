@@ -318,12 +318,15 @@ class StateLogReader:
     if not self._segments:
       raise NoSuchRecordException('no segments found')
 
-    with self._segments[-1].open(self._field_projection) as reader:
-      reader.seek_numeric(reader.size())
-      if not reader.seek_back():
-        raise NoSuchRecordException(
-          'failed to seek back from end of last segment')
-      return reader.read_message(message_type=self._message_type)
+    # A crash between rotation and the first flush leaves the newest
+    # segment without records, so the last record can be in an older one.
+    for seg in reversed(self._segments):
+      with seg.open(self._field_projection) as reader:
+        reader.seek_numeric(reader.size())
+        if reader.seek_back():
+          return reader.read_message(message_type=self._message_type)
+
+    raise NoSuchRecordException('no segment holds a record')
 
   def fetch(self, start_id: int,
             end_id: Optional[int] = None) -> Iterator[Message]:

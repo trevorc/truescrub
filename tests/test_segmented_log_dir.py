@@ -6,7 +6,18 @@ import pytest
 from google.protobuf.field_mask_pb2 import FieldMask
 from truescrub.statewriter import GameStateLog
 from truescrub.statewriter.segmented_log import (
-  NonIncreasingRecordIdError, Segment, segment_name)
+  NonIncreasingRecordIdError, Segment, SegmentWriter, segment_name)
+
+
+def make_empty_segment(log_dir, first_id: int, kind: str):
+  """A latest segment holding no records, as a crash right after rotation
+  leaves it: either zero bytes, or a riegeli header with no records."""
+  path = log_dir / segment_name(first_id)
+  if kind == 'zero_bytes':
+    path.touch()
+  else:
+    SegmentWriter(path, first_id, GameStateEntry).close()
+  return path
 
 
 def make_test_entry(game_state_id: int) -> GameStateEntry:
@@ -195,6 +206,42 @@ class TestGameStateLogDir:
       assert len(records) == 2
       assert records[0].game_state_id == 1
       assert records[1].game_state_id == 2
+
+
+EMPTY_SEGMENT_KINDS = ['zero_bytes', 'header_only']
+
+
+class TestEmptyLatestSegment:
+  @pytest.fixture
+  def log(self, tmp_path):
+    log = GameStateLog(tmp_path)
+    with log.writer() as writer:
+      for i in range(1, 6):
+        writer.append(make_test_entry(i))
+    return log
+
+  @pytest.mark.parametrize('kind', EMPTY_SEGMENT_KINDS)
+  def test_fetch_last_skips_empty_latest_segment(self, log, tmp_path, kind):
+    make_empty_segment(tmp_path, 6, kind)
+
+    with log.reader() as reader:
+      assert reader.fetch_last().game_state_id == 5
+
+  @pytest.mark.parametrize('kind', EMPTY_SEGMENT_KINDS)
+  def test_fetch_last_skips_several_empty_segments(self, log, tmp_path, kind):
+    make_empty_segment(tmp_path, 6, kind)
+    make_empty_segment(tmp_path, 7, kind)
+
+    with log.reader() as reader:
+      assert reader.fetch_last().game_state_id == 5
+
+  @pytest.mark.parametrize('kind', EMPTY_SEGMENT_KINDS)
+  def test_writer_rejects_id_below_previous(self, log, tmp_path, kind):
+    make_empty_segment(tmp_path, 6, kind)
+
+    with log.writer() as writer:
+      with pytest.raises(NonIncreasingRecordIdError):
+        writer.append(make_test_entry(1))
 
 
 if __name__ == '__main__':

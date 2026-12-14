@@ -80,6 +80,7 @@ py_test(
     deps = [
         ":db_test_utils",
         "//truescrub/statewriter",
+        "//truescrub/statewriter:segmented_log",
         "@pypi//pytest",
     ],
 )
