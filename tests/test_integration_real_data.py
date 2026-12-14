@@ -163,7 +163,7 @@ def _run_updater(skill_db, sink):
   game_state_ids = [m['game_state_id'] for m in sink.messages]
   if not game_state_ids:
     return
-  max_processed = db.get_game_state_progress(skill_db)
+  max_processed, _ = db.get_game_state_progress(skill_db)
   new_max = max(game_state_ids)
   game_state_range = (max_processed + 1, new_max)
 

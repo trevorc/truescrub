@@ -335,6 +335,15 @@ py_test(
 )
 
 py_test(
+    name = "test_game_state_progress",
+    srcs = ["test_game_state_progress.py"],
+    deps = [
+        "//truescrub:db",
+        "@pypi//pytest",
+    ],
+)
+
+py_test(
     name = "test_gsi_http_service",
     srcs = ["test_gsi_http_service.py"],
     deps = [

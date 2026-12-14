@@ -576,14 +576,15 @@ def get_all_teams(skill_db) -> Dict[int, FrozenSet[int]]:
     }
 
 
-def get_game_state_progress(skill_db) -> int:
+def get_game_state_progress(skill_db) -> Tuple[int, Optional[int]]:
     try:
         return execute_one(skill_db, '''
         SELECT last_processed_game_state
+             , CAST(strftime('%s', updated_at) AS INTEGER) AS updated_at_unixtime
         FROM game_state_progress
-        ''')[0]
+        ''')
     except StopIteration:
-        return 0
+        return 0, None
 
 
 def save_game_state_progress(skill_db, max_game_state_id):

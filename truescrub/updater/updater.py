@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 def process_game_states(state_loader, game_states):
   logger.debug('processing game states %s', game_states)
   with db.get_skill_db() as skill_db:
-    max_processed_game_state = db.get_game_state_progress(skill_db)
+    max_processed_game_state, _ = db.get_game_state_progress(skill_db)
     new_max_game_state = max(game_states)
     game_state_range = (max_processed_game_state + 1, new_max_game_state)
     new_rounds = compute_rounds_and_players(
