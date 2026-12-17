@@ -6,8 +6,8 @@ from google.protobuf import text_format
 
 from truescrub.proto import game_state_pb2
 from truescrub.statewriter.state_parsing import (
-  DeserializationError, InvalidGameStateException, parse_game_state, parse_map,
-  parse_weapon, parse_weapons)
+  DeserializationError, InvalidGameStateException, InvalidWeaponException,
+  parse_game_state, parse_map, parse_weapon, parse_weapons)
 
 SAMPLE_GAME_STATE = json.loads('''
 {
@@ -815,7 +815,7 @@ def test_parse_weapon():
     type=game_state_pb2.Weapon.WEAPON_TYPE_RIFLE,
     ammo_clip=30,
     ammo_clip_max=30,
-    ammo_reserve=0,
+    ammo_reserve=90,
     active=True,
   )
   assert text_format.MessageToString(
@@ -842,7 +842,7 @@ def test_parse_weapon():
     "type": "Unknown",
     "state": "active"
   }
-  with pytest.raises(DeserializationError):
+  with pytest.raises(InvalidWeaponException):
     parse_weapon(weapon_json_unknown_type)
 
 
@@ -885,5 +885,6 @@ def test_parse_weapons():
   assert text_format.MessageToString(
     weapons_proto) == text_format.MessageToString(expected_proto)
 
-  if __name__ == '__main__':
-    raise SystemExit(pytest.main(["-xv", __file__]))
+
+if __name__ == '__main__':
+  raise SystemExit(pytest.main(["-xv", __file__]))
