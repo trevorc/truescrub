@@ -3,6 +3,7 @@ import argparse
 import concurrent.futures
 import functools
 import grpc
+import hmac
 import json
 import logging
 import os
@@ -131,13 +132,21 @@ class GameStateHandler(BaseHTTPRequestHandler):
       self.wfile.write(b"Invalid JSON\n")
       return
 
-    if state_json.get('auth', {}).get('token') != self.shared_key:
+    if not isinstance(state_json, dict):
+      self.send_response(400)
+      self.end_headers()
+      self.wfile.write(b"Expected a JSON object\n")
+      return
+
+    auth = state_json.pop('auth', None)
+    token = auth.get('token') if isinstance(auth, dict) else None
+    if not isinstance(token, str) or not hmac.compare_digest(
+        token.encode(), self.shared_key.encode()):
       self.send_response(403)
       self.end_headers()
       self.wfile.write(b"Invalid auth token\n")
       return
 
-    del state_json['auth']
     self.state_writer.send_message(game_state=json.dumps(state_json))
 
     self.send_response(200)

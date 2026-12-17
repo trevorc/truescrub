@@ -27,42 +27,48 @@ def gsi_server(mock_state_writer):
   server_thread.join(timeout=1.0)
 
 
-def test_rejects_missing_auth(gsi_server):
+def post(gsi_server, body):
   port = gsi_server.server.server_port
   req = urllib.request.Request(f'http://127.0.0.1:{port}/api/game_state',
-                               data=json.dumps(
-                                 {'map': {'name': 'de_dust2'}}).encode('utf-8'),
+                               data=json.dumps(body).encode('utf-8'),
                                headers={'Content-Type': 'application/json'},
                                method='POST')
+  return urllib.request.urlopen(req)
+
+
+def post_status(gsi_server, body):
   with pytest.raises(urllib.error.HTTPError) as excinfo:
-    urllib.request.urlopen(req)
-  assert excinfo.value.code == 403
+    post(gsi_server, body)
+  return excinfo.value.code
+
+
+def test_rejects_missing_auth(gsi_server, mock_state_writer):
+  assert post_status(gsi_server, {'map': {'name': 'de_dust2'}}) == 403
+  mock_state_writer.send_message.assert_not_called()
 
 
 def test_rejects_wrong_token(gsi_server):
-  port = gsi_server.server.server_port
-  req = urllib.request.Request(f'http://127.0.0.1:{port}/api/game_state',
-                               data=json.dumps({
-                                 'auth': {'token': 'wrong_key'},
-                                 'map': {'name': 'de_dust2'},
-                               }).encode('utf-8'),
-                               headers={'Content-Type': 'application/json'},
-                               method='POST')
-  with pytest.raises(urllib.error.HTTPError) as excinfo:
-    urllib.request.urlopen(req)
-  assert excinfo.value.code == 403
+  assert post_status(gsi_server, {
+    'auth': {'token': 'wrong_key'},
+    'map': {'name': 'de_dust2'},
+  }) == 403
+
+
+@pytest.mark.parametrize('auth', ['test_secret_key', {'token': 7}, None])
+def test_rejects_malformed_auth(gsi_server, auth):
+  assert post_status(gsi_server, {'auth': auth}) == 403
+
+
+@pytest.mark.parametrize('body', [[], 'test_secret_key', 7])
+def test_rejects_non_object(gsi_server, body):
+  assert post_status(gsi_server, body) == 400
 
 
 def test_accepts_valid_token(gsi_server, mock_state_writer):
-  port = gsi_server.server.server_port
-  req = urllib.request.Request(f'http://127.0.0.1:{port}/api/game_state',
-                               data=json.dumps({
-                                 'auth': {'token': 'test_secret_key'},
-                                 'map': {'name': 'de_dust2'},
-                               }).encode('utf-8'),
-                               headers={'Content-Type': 'application/json'},
-                               method='POST')
-  response = urllib.request.urlopen(req)
+  response = post(gsi_server, {
+    'auth': {'token': 'test_secret_key'},
+    'map': {'name': 'de_dust2'},
+  })
   assert response.getcode() == 200
 
   # Verify the state writer received the json without the auth token
