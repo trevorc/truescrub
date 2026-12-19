@@ -9,11 +9,33 @@ import time
 from collections.abc import Callable, Iterator
 from typing import Optional
 
+from google.protobuf.field_mask_pb2 import FieldMask
 from google.protobuf.message import Message
 
 import riegeli
 
 logger = logging.getLogger(__name__)
+
+
+def field_projection(message_type: type[Message],
+                     read_mask: FieldMask) -> list[list[int]]:
+  """Riegeli field numbers for a read mask, whose paths continue past a
+  repeated field with a * as in AIP-161."""
+  projection = []
+  for path in read_mask.paths:
+    descriptor = message_type.DESCRIPTOR
+    numbers = []
+    names = iter(path.split('.'))
+    for name in names:
+      field = descriptor and descriptor.fields_by_name.get(name)
+      if field is None:
+        raise ValueError(f'{path} is not a path of {message_type.__name__}')
+      numbers.append(field.number)
+      if field.is_repeated and next(names, '*') != '*':
+        raise ValueError(f'{path} lacks a * after {name}')
+      descriptor = field.message_type
+    projection.append(numbers)
+  return projection
 
 
 class Segment:
@@ -29,9 +51,10 @@ class Segment:
     return cls(path, int(m.group(1), 16))
 
   @contextlib.contextmanager
-  def open(self):
+  def open(self, field_projection: Optional[list[list[int]]] = None):
     with open(self.path, 'rb') as fp:
-      reader = riegeli.RecordReader(fp, owns_src=False)
+      reader = riegeli.RecordReader(
+        fp, owns_src=False, field_projection=field_projection)
       try:
         reader.check_file_format()
         yield reader
@@ -238,10 +261,14 @@ class NonIncreasingRecordIdError(ValueError):
 class StateLogReader:
   def __init__(self, log_dir: pathlib.Path,
                message_type: type[Message],
-               id_getter: Callable[[Message], int]):
+               id_getter: Callable[[Message], int],
+               read_mask: Optional[FieldMask] = None):
     self._log_dir = log_dir
     self._message_type = message_type
     self._id_getter = id_getter
+    self._field_projection = (
+      None if read_mask is None
+      else field_projection(message_type, read_mask))
     self._segments: list[Segment] = []
     self._in_context = False
 
@@ -274,7 +301,7 @@ class StateLogReader:
       start_idx = self._find_start_idx(start_id)
 
     for seg in self._segments[start_idx:]:
-      with seg.open() as reader:
+      with seg.open(self._field_projection) as reader:
         if start_id is not None:
           reader.search_for_message(
             self._message_type,
@@ -291,7 +318,7 @@ class StateLogReader:
     if not self._segments:
       raise NoSuchRecordException('no segments found')
 
-    with self._segments[-1].open() as reader:
+    with self._segments[-1].open(self._field_projection) as reader:
       reader.seek_numeric(reader.size())
       if not reader.seek_back():
         raise NoSuchRecordException(
@@ -316,7 +343,7 @@ class StateLogReader:
       if seg.first_id > end_id:
         break
 
-      with seg.open() as reader:
+      with seg.open(self._field_projection) as reader:
         if search_id is not None:
           reader.search_for_message(
             self._message_type,
@@ -350,6 +377,7 @@ class SegmentedLog:
       self.log_dir, self.max_bytes, self._lock_path,
       timeout, self._message_type, self._id_getter)
 
-  def reader(self) -> 'StateLogReader':
+  def reader(self, read_mask: Optional[FieldMask] = None
+             ) -> 'StateLogReader':
     return StateLogReader(
-      self.log_dir, self._message_type, self._id_getter)
+      self.log_dir, self._message_type, self._id_getter, read_mask)

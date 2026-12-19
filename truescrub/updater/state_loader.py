@@ -2,6 +2,8 @@ import abc
 import json
 from typing import Optional, Tuple
 
+from google.protobuf.field_mask_pb2 import FieldMask
+
 from truescrub.proto.game_state_pb2 import (
   GameState, GameStateEntry, Round, TEAM_UNSPECIFIED)
 
@@ -43,6 +45,28 @@ def is_round_end(game_state: GameState) -> bool:
   return (game_state.round.phase == Round.ROUND_PHASE_OVER
           and game_state.round.win_team != TEAM_UNSPECIFIED
           and game_state.previously.round.phase == Round.ROUND_PHASE_LIVE)
+
+
+ROUND_END_FIELDS = FieldMask(paths=[
+  'game_state_id',
+  'created_at',
+  'game_state.map.name',
+  'game_state.map.phase',
+  'game_state.round.phase',
+  'game_state.round.win_team',
+  'game_state.previously.round.phase',
+  'game_state.allplayers.*.steam_id',
+  'game_state.allplayers.*.name',
+  'game_state.allplayers.*.team',
+  'game_state.allplayers.*.match_stats.assists',
+  'game_state.allplayers.*.match_stats.mvps',
+  'game_state.allplayers.*.state.health',
+  'game_state.allplayers.*.state.round_kills',
+  'game_state.allplayers.*.state.round_killhs',
+  'game_state.allplayers.*.state.round_totaldmg',
+  'game_state.previously.allplayers.allplayers.*.steam_id',
+  'game_state.previously.allplayers.allplayers.*.match_stats.mvps',
+])
 
 
 def entry_to_row(entry: GameStateEntry) -> GameStateRow:
@@ -90,7 +114,7 @@ class RiegeliStateLoader(StateLoader):
       -> RoundsAndPlayers:
     season_ids = get_seasons_by_start_date()
 
-    with self.log.reader() as reader:
+    with self.log.reader(ROUND_END_FIELDS) as reader:
       start_id = game_state_range[0] if game_state_range else None
       end_id = game_state_range[1] if game_state_range and len(
         game_state_range) > 1 else None

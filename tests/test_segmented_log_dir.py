@@ -3,6 +3,7 @@ import datetime
 from truescrub.proto.game_state_pb2 import GameStateEntry
 
 import pytest
+from google.protobuf.field_mask_pb2 import FieldMask
 from truescrub.statewriter import GameStateLog
 from truescrub.statewriter.segmented_log import (
   NonIncreasingRecordIdError, Segment, segment_name)
@@ -86,6 +87,32 @@ class TestGameStateLogDir:
     with log.reader() as reader:
       last = reader.fetch_last()
       assert last.game_state_id == 9
+
+  def test_projected_read(self, tmp_path):
+    log = GameStateLog(tmp_path)
+    entry = make_test_entry(1)
+    entry.game_state.map.name = 'de_dust2'
+    entry.game_state.round.win_team = 2
+    with log.writer() as writer:
+      writer.append(entry)
+
+    read_mask = FieldMask(paths=['game_state_id', 'game_state.map.name'])
+    with log.reader(read_mask) as reader:
+      record, = reader.fetch_all()
+    assert record.game_state_id == 1
+    assert record.game_state.map.name == 'de_dust2'
+    assert not record.HasField('created_at')
+    assert not record.game_state.HasField('round')
+
+  @pytest.mark.parametrize('path', [
+    'game_state.nope',
+    'game_state_id.nope',
+    'game_state.map.*.name',
+    'game_state.allplayers.name',
+  ])
+  def test_rejects_invalid_read_mask_paths(self, tmp_path, path):
+    with pytest.raises(ValueError):
+      GameStateLog(tmp_path).reader(FieldMask(paths=[path]))
 
   def test_fetch_range(self, tmp_path):
     log = GameStateLog(tmp_path, max_bytes=50)

@@ -52,8 +52,9 @@ def _make_three_round_game_states(day: datetime.datetime):
       t_team=t_team,
       winner='CT',
       player_stats={
-        76561198000000001: {'kills': 2, 'deaths': 0, 'damage': 100,
-                            'survived': True, 'match_mvps': i},
+        76561198000000001: {'kills': 2, 'assists': 1, 'deaths': 0,
+                            'damage': 100, 'survived': True,
+                            'match_mvps': i},
         76561198000000002: {'kills': 1, 'deaths': 0, 'damage': 80,
                             'survived': True, 'match_mvps': i},
         76561198000000003: {'kills': 0, 'deaths': 1, 'damage': 30,
@@ -64,15 +65,15 @@ def _make_three_round_game_states(day: datetime.datetime):
   return states
 
 
-class RoundOverride(MockGameState):
-  """A MockGameState with its round section given verbatim."""
+class RevisedGameState(MockGameState):
+  """A copy of a MockGameState with top-level sections of its JSON replaced."""
 
-  def __init__(self, round_json: dict, **kwargs):
-    super().__init__(**kwargs)
-    self.round_json = round_json
+  def __init__(self, state: MockGameState, **sections):
+    vars(self).update(vars(state))
+    self.sections = sections
 
   def to_json(self):
-    return {**super().to_json(), 'round': self.round_json}
+    return {**super().to_json(), **self.sections}
 
 
 @pytest.fixture
@@ -181,8 +182,11 @@ class TestBackendParity:
   def test_only_round_ends_become_rounds(self, tmp_path, monkeypatch):
     monkeypatch.setattr(seasoncfg, 'SEASONS_TOML', SEASONS_TOML)
     day = datetime.datetime(2022, 3, 1)
+    round_ends = _make_three_round_game_states(day)
+    round_ends[-1] = RevisedGameState(round_ends[-1], map={
+      **round_ends[-1].to_json()['map'], 'phase': 'gameover'})
     states = []
-    for round_end in _make_three_round_game_states(day):
+    for round_end in round_ends:
       states.append(MockGameState(
         timestamp=day, map_name='de_dust2', round_phase='live',
         previous_round_phase='freezetime', players=round_end.players))
@@ -193,10 +197,7 @@ class TestBackendParity:
         previous_players=round_end.previous_players))
     for round_json in ({'phase': 'over'},
                        {'phase': 'freezetime', 'win_team': 'CT'}):
-      states.append(RoundOverride(
-        round_json, timestamp=day, map_name='de_dust2',
-        players=round_end.players,
-        previous_players=round_end.previous_players))
+      states.append(RevisedGameState(round_end, round=round_json))
 
     log = GameStateLog(tmp_path / 'log')
     with log.writer() as writer:
@@ -204,7 +205,7 @@ class TestBackendParity:
         entry = GameStateEntry(
           game_state_id=game_state_id,
           game_state=parse_game_state(state.to_json()))
-        entry.created_at.FromDatetime(day)
+        entry.created_at.FromSeconds(state.timestamp)
         writer.append(entry)
     with RiegeliStateLoader(log) as loader:
       riegeli = loader.extract_game_states(None)
@@ -214,8 +215,31 @@ class TestBackendParity:
     sqlite = TestStateLoader(manager.game_db).extract_game_states(None)
 
     assert [r['game_state_id'] for r in sqlite.rounds] == [2, 5, 8]
-    assert [r['game_state_id'] for r in riegeli.rounds] == [2, 5, 8]
+    assert sqlite.rounds[-1]['last_round']
+    assert riegeli.rounds == sqlite.rounds
+    assert riegeli.player_states == sqlite.player_states
     assert riegeli.max_game_state_id == sqlite.max_game_state_id == 8
+
+  def test_first_mvp_of_match(self, tmp_path, monkeypatch):
+    monkeypatch.setattr(seasoncfg, 'SEASONS_TOML', SEASONS_TOML)
+    day = datetime.datetime(2022, 3, 1)
+    mvp = 76561198000000001
+    state = create_game_state_for_round(
+      timestamp=day, map_name='de_dust2',
+      ct_team=[(mvp, 'Alice')], t_team=[(76561198000000003, 'Carol')],
+      winner='CT', player_stats={mvp: {'mvp': True}})
+    assert state.previous_players[str(mvp)]['match_stats']['mvps'] == 0
+
+    log = GameStateLog(tmp_path / 'log')
+    with log.writer() as writer:
+      entry = GameStateEntry(
+        game_state_id=1, game_state=parse_game_state(state.to_json()))
+      entry.created_at.FromDatetime(day)
+      writer.append(entry)
+    with RiegeliStateLoader(log) as loader:
+      round_, = loader.extract_game_states(None).rounds
+
+    assert round_['mvp'] == mvp
 
 
 # ---------------------------------------------------------------------------
