@@ -13,7 +13,7 @@ import pytest
 
 import truescrub.updater.state_loader as state_loader_module
 from tests.db_test_utils import (
-  TestDBManager, MockGameState, create_game_state_for_round,
+  TestDBManager, TestStateLoader, MockGameState, create_game_state_for_round,
 )
 from truescrub import seasoncfg
 from truescrub.db import (
@@ -62,6 +62,17 @@ def _make_three_round_game_states(day: datetime.datetime):
     )
     states.append(gs)
   return states
+
+
+class RoundOverride(MockGameState):
+  """A MockGameState with its round section given verbatim."""
+
+  def __init__(self, round_json: dict, **kwargs):
+    super().__init__(**kwargs)
+    self.round_json = round_json
+
+  def to_json(self):
+    return {**super().to_json(), 'round': self.round_json}
 
 
 @pytest.fixture
@@ -166,6 +177,45 @@ class TestBackendParity:
         loader, skill_db, game_state_range=(100, 200))
 
     assert rounds is None
+
+  def test_only_round_ends_become_rounds(self, tmp_path, monkeypatch):
+    monkeypatch.setattr(seasoncfg, 'SEASONS_TOML', SEASONS_TOML)
+    day = datetime.datetime(2022, 3, 1)
+    states = []
+    for round_end in _make_three_round_game_states(day):
+      states.append(MockGameState(
+        timestamp=day, map_name='de_dust2', round_phase='live',
+        previous_round_phase='freezetime', players=round_end.players))
+      states.append(round_end)
+      states.append(MockGameState(
+        timestamp=day, map_name='de_dust2', round_phase='over',
+        previous_round_phase='over', players=round_end.players,
+        previous_players=round_end.previous_players))
+    for round_json in ({'phase': 'over'},
+                       {'phase': 'freezetime', 'win_team': 'CT'}):
+      states.append(RoundOverride(
+        round_json, timestamp=day, map_name='de_dust2',
+        players=round_end.players,
+        previous_players=round_end.previous_players))
+
+    log = GameStateLog(tmp_path / 'log')
+    with log.writer() as writer:
+      for game_state_id, state in enumerate(states, start=1):
+        entry = GameStateEntry(
+          game_state_id=game_state_id,
+          game_state=parse_game_state(state.to_json()))
+        entry.created_at.FromDatetime(day)
+        writer.append(entry)
+    with RiegeliStateLoader(log) as loader:
+      riegeli = loader.extract_game_states(None)
+
+    manager = TestDBManager()
+    manager.add_game_states(states)
+    sqlite = TestStateLoader(manager.game_db).extract_game_states(None)
+
+    assert [r['game_state_id'] for r in sqlite.rounds] == [2, 5, 8]
+    assert [r['game_state_id'] for r in riegeli.rounds] == [2, 5, 8]
+    assert riegeli.max_game_state_id == sqlite.max_game_state_id == 8
 
 
 # ---------------------------------------------------------------------------

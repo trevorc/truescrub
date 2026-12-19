@@ -2,7 +2,8 @@ import abc
 import json
 from typing import Optional, Tuple
 
-from truescrub.proto.game_state_pb2 import GameStateEntry
+from truescrub.proto.game_state_pb2 import (
+  GameState, GameStateEntry, Round, TEAM_UNSPECIFIED)
 
 from truescrub import db
 from truescrub.envconfig import DATA_DIR
@@ -36,6 +37,12 @@ class DatabaseStateLoader(StateLoader):
     game_states = db.get_game_states(self.game_db, game_state_range)
 
     return parse_game_states(game_states, season_ids)
+
+
+def is_round_end(game_state: GameState) -> bool:
+  return (game_state.round.phase == Round.ROUND_PHASE_OVER
+          and game_state.round.win_team != TEAM_UNSPECIFIED
+          and game_state.previously.round.phase == Round.ROUND_PHASE_LIVE)
 
 
 def entry_to_row(entry: GameStateEntry) -> GameStateRow:
@@ -93,5 +100,6 @@ class RiegeliStateLoader(StateLoader):
       else:
         game_states = reader.fetch_all(start_id)
 
-      game_state_rows = map(entry_to_row, game_states)
+      game_state_rows = (entry_to_row(entry) for entry in game_states
+                         if is_round_end(entry.game_state))
       return parse_game_states(game_state_rows, season_ids)
