@@ -809,6 +809,15 @@ def test_previous_match_stats_keep_reported_zeros():
   assert not match_stats.HasField('kills')
 
 
+@pytest.mark.parametrize('section, leaf', [
+  ('map', 'team_ct'), ('player', 'match_stats'), ('player', 'state')])
+def test_unknown_leaf_fields_are_rejected(section, leaf):
+  state = json.loads(json.dumps(SAMPLE_GAME_STATE))
+  state[section][leaf]['test_only_field'] = 1
+  with pytest.raises(ValueError):
+    parse_game_state(state)
+
+
 def test_named_teams():
   map_ = parse_map({
     'name': 'de_dust2',

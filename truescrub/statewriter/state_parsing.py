@@ -2,8 +2,6 @@ import json
 import logging
 from typing import Optional
 
-from google.protobuf.json_format import ParseDict
-
 from google.protobuf.timestamp_pb2 import Timestamp
 from truescrub.proto import game_state_pb2
 
@@ -48,15 +46,15 @@ WEAPON_TYPES = translate_enum(game_state_pb2.Weapon.WeaponType, 'WEAPON_TYPE_')
 
 
 def parse_team_state(ts_json: dict) -> game_state_pb2.TeamState:
-  return ParseDict(ts_json, game_state_pb2.TeamState())
+  return game_state_pb2.TeamState(**ts_json)
 
 
 def parse_match_stats(ms: dict) -> game_state_pb2.MatchStats:
-  return ParseDict(ms, game_state_pb2.MatchStats())
+  return game_state_pb2.MatchStats(**ms)
 
 
 def parse_player_state(ps: dict) -> game_state_pb2.PlayerState:
-  return ParseDict(ps, game_state_pb2.PlayerState())
+  return game_state_pb2.PlayerState(**ps)
 
 
 def parse_round_win(round_num: str,
