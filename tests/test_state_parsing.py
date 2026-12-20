@@ -798,6 +798,17 @@ def test_blank_win_condition():
          text_format.MessageToString(expected)
 
 
+def test_previous_match_stats_keep_reported_zeros():
+  previously = parse_game_state({
+    **SAMPLE_GAME_STATE,
+    'previously': {'allplayers': {'76561198000000001': {
+      'match_stats': {'mvps': 0, 'deaths': 2}}}},
+  }).previously
+  match_stats = previously.allplayers.allplayers[0].match_stats
+  assert match_stats.HasField('mvps') and match_stats.mvps == 0
+  assert not match_stats.HasField('kills')
+
+
 def test_named_teams():
   map_ = parse_map({
     'name': 'de_dust2',

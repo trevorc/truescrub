@@ -71,11 +71,11 @@ message Player {
 
 // Next ID: 6
 message MatchStats {
-  int32 kills = 1;
-  int32 assists = 2;
-  int32 deaths = 3;
-  int32 mvps = 4;
-  int32 score = 5;
+  optional int32 kills = 1;
+  optional int32 assists = 2;
+  optional int32 deaths = 3;
+  optional int32 mvps = 4;
+  optional int32 score = 5;
 
   reserved 6 to max;
 }
