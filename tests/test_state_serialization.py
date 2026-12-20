@@ -255,6 +255,18 @@ def test_serialize_team_state():
   assert serialize_team_state(team_state_proto) == expected_dict
 
 
+def test_serialize_named_team_state():
+  team_state_proto = game_state_pb2.TeamState(score=10, name='Blue', flag='US')
+  assert serialize_team_state(team_state_proto) == {
+    'score': 10,
+    'consecutive_round_losses': 0,
+    'timeouts_remaining': 0,
+    'matches_won_this_series': 0,
+    'name': 'Blue',
+    'flag': 'US',
+  }
+
+
 def test_serialize_map():
   team_t_state_proto = game_state_pb2.TeamState(
     score=10,

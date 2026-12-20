@@ -798,6 +798,17 @@ def test_blank_win_condition():
          text_format.MessageToString(expected)
 
 
+def test_named_teams():
+  map_ = parse_map({
+    'name': 'de_dust2',
+    'team_ct': {'score': 3, 'name': 'Blue', 'flag': 'US'},
+    'team_t': {'score': 1},
+  })
+  assert (map_.team_ct.score, map_.team_ct.name, map_.team_ct.flag) == \
+         (3, 'Blue', 'US')
+  assert (map_.team_t.name, map_.team_t.flag) == ('', '')
+
+
 def test_parse_weapon():
   weapon_json = {
     "name": "weapon_ak47",

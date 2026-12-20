@@ -46,12 +46,17 @@ WEAPON_TYPES = {
 
 
 def serialize_team_state(team_state: game_state_pb2.TeamState) -> dict:
-  return {
+  data = {
     'score': team_state.score,
     'consecutive_round_losses': team_state.consecutive_round_losses,
     'timeouts_remaining': team_state.timeouts_remaining,
     'matches_won_this_series': team_state.matches_won_this_series,
   }
+  if team_state.name:
+    data['name'] = team_state.name
+  if team_state.flag:
+    data['flag'] = team_state.flag
+  return data
 
 
 def serialize_map(map_: game_state_pb2.Map) -> Optional[dict]:
