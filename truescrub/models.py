@@ -1,6 +1,5 @@
 import bisect
 import datetime
-import json
 from dataclasses import dataclass, field
 from typing import Optional, Dict, FrozenSet
 
@@ -11,7 +10,7 @@ from truescrub.proto.profile_pb2 import SkillGroupConfiguration
 from google.protobuf import json_format
 
 __all__ = ['SKILL_MEAN', 'SKILL_STDEV', 'Match', 'Player',
-           'SkillHistory', 'RoundRow', 'GameStateRow',
+           'SkillHistory', 'RoundRow',
            'PlayerRoundStats', 'EvaluatedRound',
            'setup_trueskill']
 
@@ -104,30 +103,6 @@ class RoundRow:
   winner: int
   loser: int
   mvp: Optional[int]
-
-
-class GameStateRow:
-  game_state_id: int
-  round_phase: str
-  map_name: str
-  map_phase: str
-  win_team: str
-  timestamp: int
-  allplayers: dict
-  previous_allplayers: dict
-
-  def __init__(self, game_state_id: int, round_phase: str, map_name: str,
-               map_phase: str, win_team: str, timestamp: int, allplayers: str,
-               previous_allplayers: Optional[str]):
-    self.game_state_id = game_state_id
-    self.round_phase = round_phase
-    self.map_name = map_name
-    self.map_phase = map_phase
-    self.win_team = win_team
-    self.timestamp = timestamp
-    self.allplayers = json.loads(allplayers)
-    self.previous_allplayers = {} if previous_allplayers is None \
-      else json.loads(previous_allplayers)
 
 
 @dataclass(frozen=True, slots=True)

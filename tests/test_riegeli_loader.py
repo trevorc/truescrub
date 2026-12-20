@@ -13,7 +13,7 @@ import pytest
 
 import truescrub.updater.state_loader as state_loader_module
 from tests.db_test_utils import (
-  TestDBManager, TestStateLoader, MockGameState, create_game_state_for_round,
+  TestDBManager, MockGameState, create_game_state_for_round,
 )
 from truescrub import seasoncfg
 from truescrub.db import (
@@ -30,7 +30,8 @@ from truescrub.tools.surgery import (
 )
 from truescrub.updater.recalculate import compute_rounds_and_players, \
   load_seasons
-from truescrub.updater.state_loader import RiegeliStateLoader, entry_to_row
+from truescrub.updater.state_loader import (
+  DatabaseStateLoader, RiegeliStateLoader)
 
 SEASONS_TOML = pathlib.Path('tests/sample_seasons.toml')
 
@@ -205,14 +206,14 @@ class TestBackendParity:
         entry = GameStateEntry(
           game_state_id=game_state_id,
           game_state=parse_game_state(state.to_json()))
-        entry.created_at.FromSeconds(state.timestamp)
+        entry.created_at.FromDatetime(day)
         writer.append(entry)
     with RiegeliStateLoader(log) as loader:
       riegeli = loader.extract_game_states(None)
 
     manager = TestDBManager()
     manager.add_game_states(states)
-    sqlite = TestStateLoader(manager.game_db).extract_game_states(None)
+    sqlite = DatabaseStateLoader(manager.game_db).extract_game_states(None)
 
     assert [r['game_state_id'] for r in sqlite.rounds] == [2, 5, 8]
     assert sqlite.rounds[-1]['last_round']
@@ -240,100 +241,6 @@ class TestBackendParity:
       round_, = loader.extract_game_states(None).rounds
 
     assert round_['mvp'] == mvp
-
-
-# ---------------------------------------------------------------------------
-# entry_to_row: proto-to-GameStateRow conversion
-# ---------------------------------------------------------------------------
-
-class TestEntryToRow:
-  """Verify that entry_to_row correctly converts a GameStateEntry to a row."""
-
-  def _make_entry(self, game_state_json: dict,
-                  gid: int = 1) -> GameStateEntry:
-    ts = datetime.datetime(2022, 3, 1, 12, 0, 0)
-    entry = GameStateEntry(
-      game_state_id=gid,
-      game_state=parse_game_state(game_state_json),
-    )
-    entry.created_at.FromDatetime(ts)
-    return entry
-
-  def test_round_phase_over(self):
-    gs_json = MockGameState(
-      timestamp=datetime.datetime(2022, 3, 1),
-      map_name='de_mirage',
-      round_phase='over',
-      previous_round_phase='live',
-      win_team='CT',
-      players={'76561198000000001': {
-        'name': 'Alice', 'team': 'CT', 'observer_slot': 1,
-        'match_stats': {'kills': 2, 'assists': 0, 'deaths': 0,
-                        'mvps': 1, 'score': 4},
-        'state': {'health': 100, 'armor': 100, 'helmet': False,
-                  'flashed': 0, 'burning': 0, 'money': 800,
-                  'round_kills': 2, 'round_killhs': 1,
-                  'round_totaldmg': 110, 'equip_value': 300},
-        'weapons': {},
-      }},
-      previous_players={'76561198000000001': {
-        'name': 'Alice', 'team': 'CT', 'observer_slot': 1,
-        'match_stats': {'kills': 0, 'assists': 0, 'deaths': 0,
-                        'mvps': 0, 'score': 0},
-        'state': {'health': 100, 'armor': 100, 'helmet': False,
-                  'flashed': 0, 'burning': 0, 'money': 800,
-                  'round_kills': 0, 'round_killhs': 0,
-                  'round_totaldmg': 0, 'equip_value': 300},
-        'weapons': {},
-      }},
-    ).to_json()
-    entry = self._make_entry(gs_json)
-    row = entry_to_row(entry)
-    assert row.round_phase == 'over'
-    assert row.map_name == 'de_mirage'
-    assert row.win_team == 'CT'
-    assert row.game_state_id == 1
-
-    allplayers = row.allplayers
-    assert '76561198000000001' in allplayers
-    p = allplayers['76561198000000001']
-    assert p['name'] == 'Alice'
-    assert p['team'] == 'CT'
-
-  def test_previous_allplayers_populated(self):
-    """entry_to_row should correctly populate previous_allplayers from proto."""
-    gs_json = MockGameState(
-      timestamp=datetime.datetime(2022, 3, 1),
-      map_name='de_dust2',
-      round_phase='over',
-      previous_round_phase='live',
-      win_team='T',
-      players={'76561198000000002': {
-        'name': 'Bob', 'team': 'T', 'observer_slot': 1,
-        'match_stats': {'kills': 1, 'assists': 0, 'deaths': 1,
-                        'mvps': 0, 'score': 2},
-        'state': {'health': 0, 'armor': 0, 'helmet': False,
-                  'flashed': 0, 'burning': 0, 'money': 200,
-                  'round_kills': 1, 'round_killhs': 0,
-                  'round_totaldmg': 80, 'equip_value': 100},
-        'weapons': {},
-      }},
-      previous_players={'76561198000000002': {
-        'name': 'Bob', 'team': 'T', 'observer_slot': 1,
-        'match_stats': {'kills': 0, 'assists': 0, 'deaths': 0,
-                        'mvps': 0, 'score': 0},
-        'state': {'health': 100, 'armor': 0, 'helmet': False,
-                  'flashed': 0, 'burning': 0, 'money': 400,
-                  'round_kills': 0, 'round_killhs': 0,
-                  'round_totaldmg': 0, 'equip_value': 100},
-        'weapons': {},
-      }},
-    ).to_json()
-    entry = self._make_entry(gs_json)
-    row = entry_to_row(entry)
-    prev = row.previous_allplayers
-    assert '76561198000000002' in prev
-    assert prev['76561198000000002']['team'] == 'T'
 
 
 # ---------------------------------------------------------------------------

@@ -8,11 +8,10 @@ import datetime
 
 import pytest
 
-from truescrub.models import GameStateRow
+from truescrub.statewriter.state_parsing import parse_game_state_entry
 from truescrub.updater.state_parser import (
   parse_round_stats,
   parse_mvp,
-  parse_freezetime_transition,
   parse_roundover_transition,
   parse_game_states,
 )
@@ -23,7 +22,7 @@ from truescrub.updater.state_parser import (
 # ---------------------------------------------------------------------------
 
 def _make_player(name, team, kills=0, assists=0, deaths=0, damage=0,
-                 health=100, mvps=0, weapons=None):
+                 health=100, mvps=0):
   """Build a single allplayers entry."""
   return {
     'name': name,
@@ -48,50 +47,31 @@ def _make_player(name, team, kills=0, assists=0, deaths=0, damage=0,
       'round_totaldmg': damage,
       'equip_value': 200,
     },
-    'weapons': weapons or {
-      '0': {'name': 'weapon_knife'},
-      '1': {'name': 'weapon_glock'},
-      '2': {'name': 'weapon_ak47'},
-    },
   }
 
 
 SEASON_IDS = {datetime.date(2020, 1, 1): 1}
 
-# A round in January 2022, well after the only season start
+# A round in June 2022, well after the only season start
 _TS = int(datetime.datetime(2022, 6, 15, 12, 0, 0,
                             tzinfo=datetime.timezone.utc).timestamp())
 
 
 def _roundover_state(allplayers, previous_allplayers=None, win_team='CT',
                      map_phase='live', game_state_id=1):
-  """Build a GameStateRow that represents a round-over transition."""
-  import json
-  return GameStateRow(
-    game_state_id=game_state_id,
-    round_phase='over',
-    map_name='de_dust2',
-    map_phase=map_phase,
-    win_team=win_team,
-    timestamp=_TS,
-    allplayers=json.dumps(allplayers),
-    previous_allplayers=json.dumps(previous_allplayers)
-    if previous_allplayers is not None else None,
-  )
-
-
-def _freezetime_state(allplayers, game_state_id=2):
-  import json
-  return GameStateRow(
-    game_state_id=game_state_id,
-    round_phase='live',
-    map_name='de_dust2',
-    map_phase='live',
-    win_team='',
-    timestamp=_TS,
-    allplayers=json.dumps(allplayers),
-    previous_allplayers=None,
-  )
+  """Build a GameStateEntry that represents a round-over transition."""
+  previously = {'round': {'phase': 'live'}}
+  if previous_allplayers is not None:
+    previously['allplayers'] = previous_allplayers
+  return parse_game_state_entry(game_state_id, _TS, {
+    'provider': {'name': 'Counter-Strike: Global Offensive', 'appid': 730,
+                 'version': 13694, 'steamid': '76561198413889827',
+                 'timestamp': _TS},
+    'map': {'name': 'de_dust2', 'phase': map_phase},
+    'round': {'phase': 'over', 'win_team': win_team},
+    'allplayers': allplayers,
+    'previously': previously,
+  })
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +84,7 @@ class TestParseRoundStats:
       '111': _make_player('A', 'CT', kills=3, damage=200, health=50),
       '222': _make_player('B', 'T', kills=0, damage=30, health=0),
     }
-    stats = parse_round_stats(allplayers)
+    stats = parse_round_stats(_roundover_state(allplayers).game_state.allplayers)
 
     assert stats[111]['kills'] == 3
     assert stats[111]['damage'] == 200
@@ -117,7 +97,7 @@ class TestParseRoundStats:
     allplayers = {
       '111': _make_player('A', 'CT', assists=5),
     }
-    stats = parse_round_stats(allplayers)
+    stats = parse_round_stats(_roundover_state(allplayers).game_state.allplayers)
     assert stats[111]['match_assists'] == 5
 
 
@@ -136,14 +116,14 @@ class TestParseMvp:
       '222': _make_player('B', 'CT', mvps=1),
     }
     state = _roundover_state(allplayers, previous)
-    assert parse_mvp(state) == 111
+    assert parse_mvp(state.game_state) == 111
 
   def test_returns_none_when_no_previous_data(self):
     allplayers = {
       '111': _make_player('A', 'CT', mvps=1),
     }
     state = _roundover_state(allplayers, previous_allplayers={})
-    assert parse_mvp(state) is None
+    assert parse_mvp(state.game_state) is None
 
   def test_returns_none_when_no_delta(self):
     allplayers = {
@@ -153,41 +133,26 @@ class TestParseMvp:
       '111': _make_player('A', 'CT', mvps=1),
     }
     state = _roundover_state(allplayers, previous)
-    assert parse_mvp(state) is None
+    assert parse_mvp(state.game_state) is None
 
 
-# ---------------------------------------------------------------------------
-# parse_freezetime_transition
-# ---------------------------------------------------------------------------
-
-class TestParseFreezetime:
-  def test_detects_primary_weapons(self):
+  def test_unreported_previous_mvps_are_unchanged(self):
     allplayers = {
-      '111': _make_player('A', 'CT', weapons={
-        '0': {'name': 'weapon_knife'},
-        '1': {'name': 'weapon_usp_silencer'},
-        '2': {'name': 'weapon_m4a1'},
-      }),
+      '111': _make_player('A', 'CT', mvps=5),
+      '222': _make_player('B', 'CT', mvps=3),
     }
-    state = _freezetime_state(allplayers)
-    weapons = parse_freezetime_transition(state)
-    assert weapons[111]['primary'] == 'weapon_m4a1'
-    assert weapons[111]['secondary'] == 'weapon_usp_silencer'
+    previous = {
+      '111': {'match_stats': {'deaths': 2}},
+      '222': {'match_stats': {'mvps': 2}},
+    }
+    state = _roundover_state(allplayers, previous)
+    assert parse_mvp(state.game_state) == 222
 
-  def test_rejects_non_live_phase(self):
-    import json
-    state = GameStateRow(
-      game_state_id=1,
-      round_phase='over',
-      map_name='de_dust2',
-      map_phase='live',
-      win_team='CT',
-      timestamp=_TS,
-      allplayers=json.dumps({}),
-      previous_allplayers=None,
-    )
-    with pytest.raises(ValueError, match='Expected round_phase "live"'):
-      parse_freezetime_transition(state)
+  def test_reported_zero_mvps_count(self):
+    allplayers = {'111': _make_player('A', 'CT', mvps=1)}
+    previous = {'111': {'match_stats': {'mvps': 0}}}
+    state = _roundover_state(allplayers, previous)
+    assert parse_mvp(state.game_state) == 111
 
 
 # ---------------------------------------------------------------------------

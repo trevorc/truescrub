@@ -239,6 +239,15 @@ def parse_added(added: dict) -> game_state_pb2.Added:
   return game_state_pb2.Added(player=player_added)
 
 
+def parse_game_state_entry(game_state_id: int, created_at_unixtime: int,
+                           gs_json: dict) -> game_state_pb2.GameStateEntry:
+  """Converts a SQLite game_state row to the entry the Riegeli log holds."""
+  entry = game_state_pb2.GameStateEntry(
+    game_state_id=game_state_id, game_state=parse_game_state(gs_json))
+  entry.created_at.FromSeconds(created_at_unixtime)
+  return entry
+
+
 def parse_game_state(gs_json: dict) -> game_state_pb2.GameState:
   """Deserialize a JSON-formatted game state to protobuf."""
 

@@ -14,14 +14,11 @@ import pytest
 from truescrub import seasoncfg
 from truescrub.db import (
   initialize_skill_db, initialize_game_db, execute_one, insert_game_state,
-  get_game_states,
 )
-from truescrub.seasoncfg import get_seasons_by_start_date
 from truescrub.updater.recalculate import (
   compute_rounds_and_players, recalculate_ratings, load_seasons
 )
-from truescrub.updater.state_loader import StateLoader
-from truescrub.updater.state_parser import parse_game_states
+from truescrub.updater.state_loader import DatabaseStateLoader
 
 
 @contextlib.contextmanager
@@ -110,18 +107,6 @@ class MockGameState:
     return game_state
 
 
-class TestStateLoader(StateLoader):
-  def __init__(self, game_db):
-    self.game_db = game_db
-
-  def extract_game_states(self, game_state_range):
-
-    season_ids = get_seasons_by_start_date()
-    game_states = get_game_states(self.game_db, game_state_range)
-
-    return parse_game_states(game_states, season_ids)
-
-
 class TestDBManager:
   """
   Manager for creating and populating test databases.
@@ -179,7 +164,7 @@ class TestDBManager:
     with pytest.MonkeyPatch.context() as m:
       m.setattr(seasoncfg, 'SEASONS_TOML', self.seasons_toml)
 
-      state_loader = TestStateLoader(self.game_db)
+      state_loader = DatabaseStateLoader(self.game_db)
       max_game_state_id, new_rounds = compute_rounds_and_players(
         state_loader, self.skill_db, game_state_range)
 

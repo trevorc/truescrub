@@ -9,7 +9,7 @@ from typing import FrozenSet, Iterator, Optional, Tuple, List, Dict, Set
 import trueskill
 
 from truescrub.envconfig import DATA_DIR, SQLITE_TIMEOUT
-from truescrub.models import Player, RoundRow, SkillHistory, GameStateRow, PlayerRoundStats
+from truescrub.models import Player, RoundRow, SkillHistory, PlayerRoundStats
 from truescrub.models import SKILL_MEAN, SKILL_STDEV
 
 
@@ -94,7 +94,8 @@ def get_raw_game_states(game_db) -> \
         yield game_state_id, created_at, json.loads(game_state)
 
 
-def get_game_states(game_db, game_state_range) -> Iterator[GameStateRow]:
+def get_round_end_game_states(game_db, game_state_range) -> \
+        Iterator[Tuple[int, int, dict]]:
     if game_state_range is None:
         where_clause = ''
         params = ()
@@ -102,22 +103,17 @@ def get_game_states(game_db, game_state_range) -> Iterator[GameStateRow]:
         where_clause = 'AND game_state_id BETWEEN ? AND ?'
         params = game_state_range
 
-    return itertools.starmap(GameStateRow, execute(game_db, '''
+    for game_state_id, created_at, game_state in execute(game_db, '''
     SELECT game_state_id
-         , json_extract(game_state, '$.round.phase') AS round_phase
-         , json_extract(game_state, '$.map.name') AS map_name
-         , json_extract(game_state, '$.map.phase') AS map_phase
-         , json_extract(game_state, '$.round.win_team') AS win_team
-         , json_extract(game_state, '$.provider.timestamp') AS timestamp
-         , json_extract(game_state, '$.allplayers') AS allplayers
-         , json_extract(game_state, '$.previously.allplayers') AS previous_allplayers
+         , CAST(strftime('%s', created_at) AS INTEGER)
+         , game_state
     FROM game_state
-    WHERE json_type(allplayers) = 'object'
-      AND win_team IS NOT NULL
-      AND json_extract(game_state, '$.round.phase') = 'over'
+    WHERE json_extract(game_state, '$.round.phase') = 'over'
       AND json_extract(game_state, '$.previously.round.phase') = 'live'
       {}
-    '''.format(where_clause), params))
+    ORDER BY game_state_id
+    '''.format(where_clause), params):
+        yield game_state_id, created_at, json.loads(game_state)
 
 
 def initialize_game_db(game_db):

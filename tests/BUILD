@@ -112,7 +112,7 @@ py_test(
     name = "test_state_parser",
     srcs = ["test_state_parser.py"],
     deps = [
-        "//truescrub:models",
+        "//truescrub/statewriter",
         "//truescrub/updater",
         "@pypi//pytest",
     ],

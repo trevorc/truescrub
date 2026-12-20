@@ -3,7 +3,7 @@ load("@aspect_rules_py//py:defs.bzl", "py_binary", "py_library")
 py_library(
     name = "state_parser",
     srcs = ["state_parser.py"],
-    deps = ["//truescrub:models"],
+    deps = ["//truescrub/proto:game_state_py_pb2"],
 )
 
 py_library(
@@ -35,7 +35,6 @@ py_library(
         ":state_parser",
         "//truescrub:db",
         "//truescrub:envconfig",
-        "//truescrub:models",
         "//truescrub:seasoncfg",
         "//truescrub/statewriter",
     ],
