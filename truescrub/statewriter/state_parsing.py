@@ -270,3 +270,12 @@ def parse_game_state(gs_json: dict) -> game_state_pb2.GameState:
   except DeserializationError as e:
     logger.error('Failed to deserialize game_state: %s', json.dumps(gs_json))
     raise e
+
+
+def is_round_end(gs: game_state_pb2.GameState) -> bool:
+  """True if this game state is the final state of a completed round."""
+  prev_phase = (gs.previously.round.phase
+                if gs.HasField('previously') and
+                   gs.previously.HasField('round') else 0)
+  return (prev_phase == ROUND_PHASES['live']
+          and gs.round.phase == ROUND_PHASES['over'])

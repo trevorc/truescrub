@@ -13,6 +13,7 @@ from truescrub.db import execute
 from truescrub.db import execute_one
 from truescrub.envconfig import SEGMENT_MAX_BYTES
 from truescrub.statewriter import GameStateLog
+from truescrub.statewriter.state_parsing import is_round_end
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +170,7 @@ class RiegeliBackend(SurgeryBackend):
         if _player_in_gs(gs, player_id):
           if gs.HasField('map'):
             stats.maps.add(gs.map.name)
-          if _is_round_end(gs):
+          if is_round_end(gs):
             stats.rounds += 1
           stats.min_id = min(stats.min_id, entry.game_state_id)
           stats.max_id = max(stats.max_id, entry.game_state_id)
@@ -186,7 +187,7 @@ class RiegeliBackend(SurgeryBackend):
       for entry in reader:
         if entry.game_state_id >= stats.min_id:
           break
-        if _is_round_end(entry.game_state):
+        if is_round_end(entry.game_state):
           prev_over_id = entry.game_state_id
 
       if prev_over_id is not None:
@@ -194,7 +195,7 @@ class RiegeliBackend(SurgeryBackend):
 
       for entry in reader.fetch_all(start_id=stats.max_id):
         round_end_id = entry.game_state_id
-        if _is_round_end(entry.game_state):
+        if is_round_end(entry.game_state):
           break
 
     logger.info('Tentative range: %d - %d', stats.min_id, stats.max_id)
@@ -208,7 +209,7 @@ class RiegeliBackend(SurgeryBackend):
       for entry in reader.fetch(start_id=start_id, end_id=end_id):
         gs = entry.game_state
         stats.game_states += 1
-        if _is_round_end(gs):
+        if is_round_end(gs):
           stats.rounds += 1
         if gs.HasField('map'):
           stats.maps.add(gs.map.name)
@@ -222,16 +223,6 @@ class RiegeliBackend(SurgeryBackend):
           writer.append(entry)
     logger.info('Finished writing to %s, excluding states from %d to %d.',
                 self.output_path, start_id, end_id)
-
-
-def _is_round_end(gs) -> bool:
-  """True if this game state is the final state of a completed round."""
-  from truescrub.statewriter.state_parsing import ROUND_PHASES
-  prev_phase = (gs.previously.round.phase
-                if gs.HasField('previously') and
-                   gs.previously.HasField('round') else 0)
-  return (prev_phase == ROUND_PHASES['live']
-          and gs.round.phase == ROUND_PHASES['over'])
 
 
 def _player_in_gs(gs, player_id: int) -> bool:

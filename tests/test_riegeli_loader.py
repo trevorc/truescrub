@@ -20,12 +20,11 @@ from truescrub.db import (
   initialize_skill_db, )
 from truescrub.proto.game_state_pb2 import GameStateEntry
 from truescrub.statewriter import GameStateLog
-from truescrub.statewriter.state_parsing import parse_game_state
+from truescrub.statewriter.state_parsing import is_round_end, parse_game_state
 from truescrub.statewriter.state_writer import LOG_DIR_NAME
 from truescrub.tools.surgery import (
   RiegeliBackend,
   purge_rounds_with_player,
-  _is_round_end,
   _player_in_gs,
 )
 from truescrub.updater.recalculate import compute_rounds_and_players, \
@@ -244,7 +243,7 @@ class TestBackendParity:
 
 
 # ---------------------------------------------------------------------------
-# Surgery: _is_round_end and _player_in_gs helpers
+# Surgery: is_round_end and _player_in_gs helpers
 # ---------------------------------------------------------------------------
 
 class TestSurgeryHelpers:
@@ -292,12 +291,12 @@ class TestSurgeryHelpers:
   def test_is_round_end_true(self):
     gs = self._gs_from_json(
       self._make_gs_json(round_phase='over', prev_round_phase='live'))
-    assert _is_round_end(gs) is True
+    assert is_round_end(gs) is True
 
   def test_is_round_end_false_still_live(self):
     gs = self._gs_from_json(
       self._make_gs_json(round_phase='live', prev_round_phase='freezetime'))
-    assert _is_round_end(gs) is False
+    assert is_round_end(gs) is False
 
   def test_is_round_end_false_no_previously(self):
     """A state with no 'previously' key cannot be a round end."""
@@ -307,7 +306,7 @@ class TestSurgeryHelpers:
       'round': {'phase': 'over', 'win_team': 'CT'},
     }
     gs = self._gs_from_json(gs_json)
-    assert _is_round_end(gs) is False
+    assert is_round_end(gs) is False
 
   def test_player_in_gs_present(self):
     target = 76561198000000001
