@@ -1,7 +1,7 @@
 import bisect
 import datetime
 from dataclasses import dataclass, field
-from typing import Optional, Dict, FrozenSet
+from typing import Optional, Dict, FrozenSet, Tuple
 
 import trueskill
 
@@ -11,6 +11,7 @@ from google.protobuf import json_format
 
 __all__ = ['SKILL_MEAN', 'SKILL_STDEV', 'Match', 'Player',
            'SkillHistory', 'RoundRow', 'GameStateSummary',
+           'RatedRoundPlayer', 'RatedRound',
            'PlayerRoundStats', 'EvaluatedRound',
            'setup_trueskill']
 
@@ -121,6 +122,33 @@ class GameStateSummary:
   allplayers_present: bool
   ct_player_count: int
   t_player_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class RatedRoundPlayer:
+  player_id: int
+  steam_name: str
+  won: bool
+  mvp: bool
+  kills: int
+  assists: int
+  headshots: int
+  damage: int
+  survived: bool
+  skill_mean_before: float
+  skill_stdev_before: float
+  skill_mean_after: float
+  skill_stdev_after: float
+
+
+@dataclass(frozen=True, slots=True)
+class RatedRound:
+  round_id: int
+  game_state_id: int
+  season_id: int
+  created_at: datetime.datetime
+  map_name: str
+  players: Tuple[RatedRoundPlayer, ...]
 
 
 @dataclass(frozen=True, slots=True)

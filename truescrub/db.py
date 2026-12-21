@@ -10,7 +10,7 @@ import trueskill
 
 from truescrub.envconfig import DATA_DIR, SQLITE_TIMEOUT
 from truescrub.models import Player, RoundRow, SkillHistory, PlayerRoundStats
-from truescrub.models import GameStateSummary
+from truescrub.models import GameStateSummary, RatedRound, RatedRoundPlayer
 from truescrub.models import SKILL_MEAN, SKILL_STDEV
 
 
@@ -638,6 +638,105 @@ def get_all_rounds(skill_db, round_range: Tuple[int, int]) -> List[RoundRow]:
         for round_id, created_at, season_id, winner, loser, mvp
         in rounds
     ]
+
+
+def get_rated_rounds(skill_db, game_state_range: Tuple[int, int],
+                     limit: int) -> Tuple[List[RatedRound], bool]:
+    """The newest rated rounds whose round-end state is in an inclusive range.
+
+    Returns at most `limit` rounds, newest first, and whether the range holds
+    more. Rounds are inserted in game state order, so round_id and
+    game_state_id sort alike and the range is always a run of the newest
+    rows: reading them backwards by primary key needs no index on
+    game_state_id.
+    """
+    start, end = game_state_range
+    window = [round_id for round_id, in execute(skill_db, '''
+    SELECT round_id
+    FROM (SELECT round_id, game_state_id
+          FROM rounds
+          WHERE game_state_id <= ?
+          ORDER BY round_id DESC
+          LIMIT ?)
+    WHERE game_state_id >= ?
+    ''', (end, limit + 1, start))]
+    has_more = len(window) > limit
+    window = window[:limit]
+    if not window:
+        return [], has_more
+
+    rows = execute(skill_db, '''
+    SELECT r.round_id
+         , r.game_state_id
+         , r.season_id
+         , CAST(strftime('%s', r.created_at) AS INTEGER)
+         , m.map_name
+         , rs.player_id
+         , p.steam_name
+         , EXISTS (SELECT 1 FROM team_membership tm
+                   WHERE tm.player_id = rs.player_id
+                     AND tm.team_id = r.winner)
+         , r.mvp IS rs.player_id
+         , rs.kills
+         , rs.assists
+         , rs.headshots
+         , rs.damage
+         , rs.survived
+         , COALESCE(before.skill_mean, ?)
+         , COALESCE(before.skill_stdev, ?)
+         , after.skill_mean
+         , after.skill_stdev
+    FROM rounds r
+    JOIN maps m
+    ON   m.map_id = r.map_id
+    JOIN round_stats rs
+    ON   rs.round_id = r.round_id
+    JOIN players p
+    ON   p.player_id = rs.player_id
+    JOIN overall_skill_history after
+    ON   after.player_id = rs.player_id
+    AND  after.round_id = r.round_id
+    LEFT JOIN overall_skill_history before
+    ON   before.player_id = rs.player_id
+    AND  before.round_id = (SELECT MAX(round_id)
+                            FROM overall_skill_history
+                            WHERE player_id = rs.player_id
+                              AND round_id < r.round_id)
+    WHERE r.round_id BETWEEN ? AND ?
+    ORDER BY r.round_id DESC, 8 DESC, rs.player_id
+    ''', (SKILL_MEAN, SKILL_STDEV, window[-1], window[0]))
+
+    rounds = []
+    for (round_id, game_state_id, season_id, created_at, map_name), players \
+            in itertools.groupby(rows, operator.itemgetter(0, 1, 2, 3, 4)):
+        rounds.append(RatedRound(
+            round_id=round_id,
+            game_state_id=game_state_id,
+            season_id=season_id,
+            created_at=from_unixtime(created_at),
+            map_name=map_name,
+            players=tuple(
+                RatedRoundPlayer(
+                    player_id=player_id,
+                    steam_name=steam_name,
+                    won=bool(won),
+                    mvp=bool(mvp),
+                    kills=kills,
+                    assists=assists,
+                    headshots=headshots,
+                    damage=damage,
+                    survived=bool(survived),
+                    skill_mean_before=mean_before,
+                    skill_stdev_before=stdev_before,
+                    skill_mean_after=mean_after,
+                    skill_stdev_after=stdev_after,
+                )
+                for (_, _, _, _, _, player_id, steam_name, won, mvp, kills,
+                     assists, headshots, damage, survived, mean_before,
+                     stdev_before, mean_after, stdev_after) in players
+            ),
+        ))
+    return rounds, has_more
 
 
 def get_all_teams(skill_db) -> Dict[int, FrozenSet[int]]:
