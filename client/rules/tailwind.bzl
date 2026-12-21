@@ -45,7 +45,7 @@ def _tailwind_css_macro_impl(name, visibility, **kwargs):
     tailwind_css_rule(
         name = name,
         visibility = visibility,
-        **kwargs
+        **kwargs,
     )
 
 tailwind_css = macro(

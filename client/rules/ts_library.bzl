@@ -14,5 +14,5 @@ def ts_library(
         transpiler = "tsc",
         tsconfig = tsconfig,
         deps = deps,
-        **kwargs
+        **kwargs,
     )
