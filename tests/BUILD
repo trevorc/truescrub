@@ -395,3 +395,17 @@ py_test(
         "@pypi//pytest",
     ],
 )
+
+py_test(
+    name = "test_diagnostics_service",
+    srcs = ["test_diagnostics_service.py"],
+    deps = [
+        ":db_test_utils",
+        "//proto:diagnostics_service_py_pb2",
+        "//truescrub:db",
+        "//truescrub:interceptors",
+        "//truescrub:models",
+        "//truescrub:rpc",
+        "@pypi//pytest",
+    ],
+)

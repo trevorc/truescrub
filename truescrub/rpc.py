@@ -7,7 +7,10 @@ import re
 from typing import Tuple, List, Iterable, Set
 
 import grpc
+from google.protobuf.timestamp_pb2 import Timestamp
 from proto import common_pb2
+from proto import diagnostics_service_pb2
+from proto import diagnostics_service_pb2_grpc
 from proto import highlights_service_pb2
 from proto import highlights_service_pb2_grpc
 from proto import leaderboard_service_pb2
@@ -25,8 +28,12 @@ from truescrub.errors import InvalidArgument, NotFound
 from truescrub.interceptors import grpc_db_conn
 from truescrub.matchmaking import compute_matches, estimated_skill_range, \
   MAX_PLAYERS_PER_TEAM
+from truescrub.models import GameStateSummary, RatedRound
+from truescrub.updater.state_loader import state_loader_from_env
 
 MAX_MATCHES = 50
+DIAGNOSTICS_GAME_STATE_LIMIT = 100
+DIAGNOSTICS_ROUND_LIMIT = 20
 TIMEZONE_PATTERN = re.compile(r'([+-])(\d\d):(\d\d)$')
 
 
@@ -326,3 +333,131 @@ class ProfileServiceServicer(profile_service_pb2_grpc.ProfileServiceServicer):
 
     return profile_service_pb2.GetPlayerTeamRecordsResponse(
       team_records=team_records)
+
+
+def _timestamp_to_pb2(dt: datetime.datetime) -> Timestamp:
+  timestamp = Timestamp()
+  timestamp.FromDatetime(dt)
+  return timestamp
+
+
+def _skill_info_to_pb2(mean: float, stdev: float) -> common_pb2.SkillInfo:
+  return common_pb2.SkillInfo(
+    mmr=float(int(mean - stdev * 2)), mu=mean, sigma=stdev)
+
+
+def _game_state_summary_to_pb2(summary: GameStateSummary) \
+    -> diagnostics_service_pb2.GameStateSummary:
+  message = diagnostics_service_pb2.GameStateSummary(
+    game_state_id=summary.game_state_id,
+    create_time=_timestamp_to_pb2(summary.create_time),
+    map_name=summary.map_name or '',
+    map_phase=summary.map_phase or '',
+    map_round=summary.map_round or 0,
+    round_phase=summary.round_phase or '',
+    win_team=summary.win_team or '',
+    ct_score=summary.ct_score or 0,
+    t_score=summary.t_score or 0,
+    ends_round=summary.ends_round,
+    allplayers_present=summary.allplayers_present,
+    ct_player_count=summary.ct_player_count,
+    t_player_count=summary.t_player_count,
+  )
+  if summary.provider_time is not None:
+    message.provider_time.CopyFrom(_timestamp_to_pb2(summary.provider_time))
+  return message
+
+
+def _rated_round_to_pb2(rated_round: RatedRound) \
+    -> diagnostics_service_pb2.RatedRound:
+  return diagnostics_service_pb2.RatedRound(
+    game_state_id=rated_round.game_state_id,
+    season_id=rated_round.season_id,
+    create_time=_timestamp_to_pb2(rated_round.created_at),
+    map_name=rated_round.map_name,
+    players=[
+      diagnostics_service_pb2.RatedRoundPlayer(
+        player_id=player.player_id,
+        steam_name=player.steam_name,
+        won=player.won,
+        mvp=player.mvp,
+        kills=player.kills,
+        assists=player.assists,
+        headshots=player.headshots,
+        damage=player.damage,
+        survived=player.survived,
+        skill_before=_skill_info_to_pb2(
+          player.skill_mean_before, player.skill_stdev_before),
+        skill_after=_skill_info_to_pb2(
+          player.skill_mean_after, player.skill_stdev_after),
+      )
+      for player in rated_round.players
+    ],
+  )
+
+
+class DiagnosticsServiceServicer(
+  diagnostics_service_pb2_grpc.DiagnosticsServiceServicer):
+
+  def GetStatus(self, request, context: grpc.ServicerContext):
+    response = diagnostics_service_pb2.GetStatusResponse(
+      read_time=_timestamp_to_pb2(
+        datetime.datetime.now(datetime.timezone.utc)))
+    conn = grpc_db_conn.get()
+
+    # Progress is read first: rounds are committed with it, so bounding them
+    # by this value keeps the two consistent, and anything the log gains
+    # afterwards only makes the backlog look larger, never negative.
+    processed, updated_at = db.get_game_state_progress(conn)
+    response.updater.last_processed_game_state_id = processed
+    if updated_at is not None:
+      response.updater.progress_update_time.CopyFrom(
+        _timestamp_to_pb2(db.from_unixtime(updated_at)))
+
+    with state_loader_from_env() as loader:
+      self._add_game_states(request, response, loader, processed)
+
+    self._add_rounds(request, response, conn, processed)
+    return response
+
+  @staticmethod
+  def _add_game_states(request, response, loader, processed: int):
+    last = loader.fetch_last_summary()
+    if last is None:
+      response.game_states_reset = request.last_game_state_id > 0
+      return
+
+    last_id = last.game_state_id
+    response.game_state_log.last_game_state_id = last_id
+    response.game_state_log.last_create_time.CopyFrom(
+      _timestamp_to_pb2(last.create_time))
+
+    # The client resets when it has fallen more than a page behind, or when
+    # it is ahead of a log that no longer reaches its position.
+    page_floor = last_id - DIAGNOSTICS_GAME_STATE_LIMIT
+    seen = request.last_game_state_id
+    response.game_states_reset = seen < page_floor or seen > last_id
+    start_id = page_floor + 1 if response.game_states_reset \
+      else max(seen, page_floor) + 1
+    summaries = list(loader.fetch_summaries(start_id, last_id))
+    response.game_states.extend(
+      _game_state_summary_to_pb2(summary) for summary in reversed(summaries))
+
+    first_unprocessed = next(
+      iter(loader.fetch_summaries(processed + 1, last_id)), None)
+    if first_unprocessed is not None:
+      response.updater.first_unprocessed_create_time.CopyFrom(
+        _timestamp_to_pb2(first_unprocessed.create_time))
+
+  @staticmethod
+  def _add_rounds(request, response, conn, processed: int):
+    # After a full recalculation the processed id can move backwards; the
+    # client's rounds no longer describe this database, so send a fresh page.
+    previous_processed = request.last_processed_game_state_id
+    went_backwards = processed < previous_processed
+    start_id = 1 if went_backwards else previous_processed + 1
+    rated_rounds, has_more = db.get_rated_rounds(
+      conn, (start_id, processed), DIAGNOSTICS_ROUND_LIMIT)
+    response.rounds_reset = went_backwards or has_more
+    response.rounds.extend(
+      _rated_round_to_pb2(rated_round) for rated_round in rated_rounds)

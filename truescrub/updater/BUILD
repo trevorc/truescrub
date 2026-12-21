@@ -30,7 +30,10 @@ py_library(
 py_library(
     name = "state_loader",
     srcs = ["state_loader.py"],
-    visibility = ["//tests:__pkg__"],
+    visibility = [
+        "//tests:__pkg__",
+        "//truescrub:__pkg__",
+    ],
     deps = [
         ":state_parser",
         "//truescrub:db",

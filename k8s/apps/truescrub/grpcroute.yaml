@@ -21,6 +21,8 @@ spec:
             service: "truescrub.rpc.profile.ProfileService"
         - method:
             service: "truescrub.ConfigService"
+        - method:
+            service: "truescrub.rpc.diagnostics.DiagnosticsService"
       backendRefs:
         - name: truescrub
           port: 9900

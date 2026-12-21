@@ -119,6 +119,8 @@ py_library(
         "//proto:common_py_pb2",
         "//proto:config_service_py_pb2",
         "//proto:config_service_py_pb2_grpc",
+        "//proto:diagnostics_service_py_pb2",
+        "//proto:diagnostics_service_py_pb2_grpc",
         "//proto:highlights_service_py_pb2",
         "//proto:highlights_service_py_pb2_grpc",
         "//proto:leaderboard_service_py_pb2",
@@ -129,7 +131,9 @@ py_library(
         "//proto:profile_service_py_pb2_grpc",
         "//proto:season_service_py_pb2",
         "//proto:season_service_py_pb2_grpc",
+        "//truescrub/updater:state_loader",
         "@pypi//grpcio",
+        "@pypi//protobuf",
     ],
 )
 
@@ -146,6 +150,8 @@ py_library(
         ":rpc",
         "//proto:config_service_py_pb2",
         "//proto:config_service_py_pb2_grpc",
+        "//proto:diagnostics_service_py_pb2",
+        "//proto:diagnostics_service_py_pb2_grpc",
         "//proto:highlights_service_py_pb2",
         "//proto:highlights_service_py_pb2_grpc",
         "//proto:leaderboard_service_py_pb2",

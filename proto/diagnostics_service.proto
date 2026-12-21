@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package truescrub.rpc.diagnostics;
+
+import "google/protobuf/timestamp.proto";
+import "proto/common.proto";
+
+message GetStatusRequest {
+  int64 last_game_state_id = 1;
+  int64 last_processed_game_state_id = 2;
+}
+
+message GetStatusResponse {
+  google.protobuf.Timestamp read_time = 1;
+  GameStateLogStatus game_state_log = 2;
+  UpdaterStatus updater = 3;
+  repeated GameStateSummary game_states = 4;
+  bool game_states_reset = 5;
+  repeated RatedRound rounds = 6;
+  bool rounds_reset = 7;
+}
+
+message GameStateLogStatus {
+  int64 last_game_state_id = 1;
+  google.protobuf.Timestamp last_create_time = 2;
+}
+
+message UpdaterStatus {
+  int64 last_processed_game_state_id = 1;
+  google.protobuf.Timestamp progress_update_time = 2;
+  optional google.protobuf.Timestamp first_unprocessed_create_time = 3;
+}
+
+message GameStateSummary {
+  int64 game_state_id = 1;
+  google.protobuf.Timestamp create_time = 2;
+  google.protobuf.Timestamp provider_time = 3;
+  string map_name = 4;
+  string map_phase = 5;
+  int32 map_round = 6;
+  string round_phase = 7;
+  string win_team = 8;
+  int32 ct_score = 9;
+  int32 t_score = 10;
+  bool ends_round = 11;
+  bool allplayers_present = 12;
+  int32 ct_player_count = 13;
+  int32 t_player_count = 14;
+}
+
+message RatedRound {
+  int64 game_state_id = 1;
+  int32 season_id = 2;
+  google.protobuf.Timestamp create_time = 3;
+  string map_name = 4;
+  repeated RatedRoundPlayer players = 5;
+}
+
+message RatedRoundPlayer {
+  int64 player_id = 1;
+  string steam_name = 2;
+  bool won = 3;
+  bool mvp = 4;
+  int32 kills = 5;
+  int32 assists = 6;
+  int32 headshots = 7;
+  int32 damage = 8;
+  bool survived = 9;
+  truescrub.rpc.common.SkillInfo skill_before = 10;
+  truescrub.rpc.common.SkillInfo skill_after = 11;
+}
+
+service DiagnosticsService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+}

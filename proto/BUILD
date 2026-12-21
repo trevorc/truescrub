@@ -226,3 +226,39 @@ ts_proto_library(
         "js_import_style": "legacy_commonjs",
     },
 )
+
+proto_library(
+    name = "diagnostics_service_proto",
+    srcs = ["diagnostics_service.proto"],
+    deps = [
+        ":common_proto",
+        "@protobuf//:timestamp_proto",
+    ],
+)
+
+py_proto_library(
+    name = "diagnostics_service_py_pb2",
+    deps = [":diagnostics_service_proto"],
+)
+
+py_grpc_library(
+    name = "diagnostics_service_py_pb2_grpc",
+    srcs = [":diagnostics_service_proto"],
+    grpc_library = "//toolchains:pypi_grpcio",
+    deps = [":diagnostics_service_py_pb2"],
+)
+
+ts_proto_library(
+    name = "diagnostics_service_js",
+    copy_files = False,
+    gen_connect_query = True,
+    gen_connect_query_service_mapping = {
+        "diagnostics_service.proto": ["DiagnosticsService"],
+    },
+    node_modules = "//:node_modules",
+    proto = ":diagnostics_service_proto",
+    protoc_gen_options = {
+        "js_import_style": "legacy_commonjs",
+    },
+    deps = [":common_js"],
+)

@@ -20,6 +20,8 @@ from typing import Dict, List, Callable, Tuple
 
 from proto import config_service_pb2
 from proto import config_service_pb2_grpc
+from proto import diagnostics_service_pb2
+from proto import diagnostics_service_pb2_grpc
 from proto import highlights_service_pb2
 from proto import highlights_service_pb2_grpc
 from proto import leaderboard_service_pb2
@@ -41,7 +43,8 @@ from truescrub.rpc import (
   HighlightsServiceServicer,
   LeaderboardServiceServicer,
   ProfileServiceServicer,
-  ConfigServiceServicer
+  ConfigServiceServicer,
+  DiagnosticsServiceServicer,
 )
 from truescrub.statewriter.state_writer import GameStateWriter, \
   RiegeliGameStateWriter
@@ -191,6 +194,10 @@ SERVICES: Tuple[ServiceRegistration, ...] = (
     config_service_pb2, 'ConfigService',
     config_service_pb2_grpc.add_ConfigServiceServicer_to_server,
     ConfigServiceServicer),
+  ServiceRegistration(
+    diagnostics_service_pb2, 'DiagnosticsService',
+    diagnostics_service_pb2_grpc.add_DiagnosticsServiceServicer_to_server,
+    DiagnosticsServiceServicer),
   ServiceRegistration(
     highlights_service_pb2, 'HighlightsService',
     highlights_service_pb2_grpc.add_HighlightsServiceServicer_to_server,
