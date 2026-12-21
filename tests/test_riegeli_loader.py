@@ -31,7 +31,7 @@ from truescrub.tools.surgery import (
 from truescrub.updater.recalculate import compute_rounds_and_players, \
   load_seasons
 from truescrub.updater.state_loader import (
-  DatabaseStateLoader, RiegeliStateLoader)
+  DatabaseStateLoader, RiegeliStateLoader, state_loader_from_env)
 
 SEASONS_TOML = pathlib.Path('tests/sample_seasons.toml')
 
@@ -460,6 +460,31 @@ class TestRiegeliStateLoaderInit:
     loader = RiegeliStateLoader.from_env()
     expected = tmp_path / LOG_DIR_NAME
     assert loader.log.log_dir == expected
+
+
+class TestStateLoaderFromEnv:
+  """state_loader_from_env() picks the loader named by GAME_STATE_BACKEND."""
+
+  def test_sqlite(self, tmp_path, monkeypatch):
+    monkeypatch.setattr(state_loader_module, 'GAME_STATE_BACKEND', 'sqlite')
+    monkeypatch.setattr(state_loader_module.db, 'DATA_DIR', tmp_path)
+
+    with state_loader_from_env() as loader:
+      assert isinstance(loader, DatabaseStateLoader)
+
+  def test_riegeli(self, tmp_path, monkeypatch):
+    monkeypatch.setattr(state_loader_module, 'GAME_STATE_BACKEND', 'riegeli')
+    monkeypatch.setattr(state_loader_module, 'DATA_DIR', tmp_path)
+
+    loader = state_loader_from_env()
+    assert isinstance(loader, RiegeliStateLoader)
+    assert loader.log.log_dir == tmp_path / LOG_DIR_NAME
+
+  def test_unknown_backend_names_choices(self, monkeypatch):
+    monkeypatch.setattr(state_loader_module, 'GAME_STATE_BACKEND', 'bogus')
+
+    with pytest.raises(ValueError, match="'bogus'.*sqlite, riegeli"):
+      state_loader_from_env()
 
 
 if __name__ == '__main__':

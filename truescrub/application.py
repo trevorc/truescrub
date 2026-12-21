@@ -31,7 +31,7 @@ from proto import profile_service_pb2_grpc
 from proto import season_service_pb2
 from proto import season_service_pb2_grpc
 from truescrub import db
-from truescrub.envconfig import LOG_LEVEL, SHARED_KEY
+from truescrub.envconfig import GAME_STATE_BACKEND, LOG_LEVEL, SHARED_KEY
 from truescrub.interceptors import (
   DatabaseInterceptor, ErrorInterceptor, TimerInterceptor)
 from truescrub.queue_consumer import QueueConsumer
@@ -47,8 +47,7 @@ from truescrub.statewriter.state_writer import GameStateWriter, \
   RiegeliGameStateWriter
 from truescrub.updater import Updater
 from truescrub.updater.recalculate import load_seasons
-from truescrub.updater.state_loader import (
-  DatabaseStateLoader, RiegeliStateLoader, StateLoader)
+from truescrub.updater.state_loader import STATE_LOADERS, state_loader_from_env
 
 logging.basicConfig(format='%(asctime)s.%(msecs).3dZ\t'
                            '%(name)s\t%(levelname)s\t%(message)s',
@@ -56,11 +55,9 @@ logging.basicConfig(format='%(asctime)s.%(msecs).3dZ\t'
                     level=LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
-GAME_STATE_BACKENDS: Dict[str, Tuple[
-  Callable[[], StateLoader], Callable[[QueueConsumer], QueueConsumer]
-]] = {
-  'sqlite': (DatabaseStateLoader, GameStateWriter),
-  'riegeli': (RiegeliStateLoader.from_env, RiegeliGameStateWriter.from_env),
+STATE_WRITERS: Dict[str, Callable[[QueueConsumer], QueueConsumer]] = {
+  'sqlite': GameStateWriter,
+  'riegeli': RiegeliGameStateWriter.from_env,
 }
 
 arg_parser = argparse.ArgumentParser()
@@ -70,9 +67,6 @@ arg_parser.add_argument('-p', '--port', metavar='PORT', type=int,
                         default=9000, help='Listen on this TCP port.')
 arg_parser.add_argument('-c', '--recalculate', action='store_true',
                         help='Recalculate rankings.')
-arg_parser.add_argument('-b', '--game-state-backend',
-                        choices=GAME_STATE_BACKENDS, default='sqlite',
-                        help='Store game states using this provider.')
 arg_parser.add_argument('-P', '--grpc-port', metavar='PORT', type=int,
                         default=9900,
                         help='Listen for gRPC connections on this TCP port.')
@@ -301,12 +295,15 @@ class Watchdog:
 
 def main(args: List[str]):
   args = arg_parser.parse_args(args)
-  state_loader_provider, state_writer_provider = \
-    GAME_STATE_BACKENDS[args.game_state_backend]
+  if GAME_STATE_BACKEND not in STATE_LOADERS:
+    raise ValueError(
+      f'unknown TRUESCRUB_GAME_STATE_BACKEND {GAME_STATE_BACKEND!r}; '
+      f'choose from: {", ".join(STATE_LOADERS)}')
+  state_writer_provider = STATE_WRITERS[GAME_STATE_BACKEND]
 
   executor = concurrent.futures.ThreadPoolExecutor(max_workers=4)
   futures = {}
-  updater = Updater(state_loader_provider)
+  updater = Updater(state_loader_from_env)
   state_writer = state_writer_provider(updater)
   db.initialize_dbs()
 

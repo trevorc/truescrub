@@ -353,6 +353,16 @@ py_test(
 )
 
 py_test(
+    name = "test_application",
+    srcs = ["test_application.py"],
+    deps = [
+        "//truescrub:application",
+        "//truescrub/updater:state_loader",
+        "@pypi//pytest",
+    ],
+)
+
+py_test(
     name = "test_season_service",
     srcs = ["test_season_service.py"],
     deps = [

@@ -1,10 +1,10 @@
 import abc
-from typing import Optional, Tuple
+from typing import Callable, Dict, Optional, Tuple
 
 from google.protobuf.field_mask_pb2 import FieldMask
 
 from truescrub import db
-from truescrub.envconfig import DATA_DIR
+from truescrub.envconfig import DATA_DIR, GAME_STATE_BACKEND
 from truescrub.seasoncfg import get_seasons_by_start_date
 from truescrub.statewriter import GameStateLog
 from truescrub.statewriter.state_parsing import parse_game_state_entry
@@ -87,3 +87,20 @@ class RiegeliStateLoader(StateLoader):
         entries = reader.fetch_all(start_id)
 
       return parse_game_states(entries, season_ids)
+
+
+STATE_LOADERS: Dict[str, Callable[[], StateLoader]] = {
+  'sqlite': DatabaseStateLoader,
+  'riegeli': RiegeliStateLoader.from_env,
+}
+
+
+def state_loader_from_env() -> StateLoader:
+  """Returns a new loader for the configured game state backend."""
+  try:
+    state_loader_provider = STATE_LOADERS[GAME_STATE_BACKEND]
+  except KeyError:
+    raise ValueError(
+      f'unknown TRUESCRUB_GAME_STATE_BACKEND {GAME_STATE_BACKEND!r}; '
+      f'choose from: {", ".join(STATE_LOADERS)}') from None
+  return state_loader_provider()
