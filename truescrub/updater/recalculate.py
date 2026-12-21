@@ -226,11 +226,13 @@ def recalculate_ratings(skill_db, new_rounds: (int, int)):
 
 def compute_skill_db(state_loader: StateLoader, skill_db):
   load_seasons(skill_db)
-  max_game_state_id, new_rounds = \
-    compute_rounds_and_players(state_loader, skill_db)
+  last = state_loader.fetch_last_summary()
+  last_game_state_id = last.game_state_id if last is not None else 0
+  _, new_rounds = compute_rounds_and_players(
+    state_loader, skill_db, (1, last_game_state_id))
   if new_rounds is not None:
     recalculate_ratings(skill_db, new_rounds)
-  db.save_game_state_progress(skill_db, max_game_state_id)
+  db.save_game_state_progress(skill_db, last_game_state_id)
 
 
 def recalculate(state_loader: StateLoader):

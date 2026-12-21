@@ -17,7 +17,7 @@ from tests.db_test_utils import (
 )
 from truescrub import seasoncfg
 from truescrub.db import (
-  initialize_skill_db, )
+  get_game_state_progress, initialize_skill_db, )
 from truescrub.proto.game_state_pb2 import GameStateEntry
 from truescrub.statewriter import GameStateLog
 from truescrub.statewriter.state_parsing import is_round_end, parse_game_state
@@ -28,7 +28,7 @@ from truescrub.tools.surgery import (
   _player_in_gs,
 )
 from truescrub.updater.recalculate import compute_rounds_and_players, \
-  load_seasons
+  compute_skill_db, load_seasons
 from truescrub.updater.state_loader import (
   DatabaseStateLoader, RiegeliStateLoader, state_loader_from_env)
 
@@ -240,6 +240,35 @@ class TestBackendParity:
       round_, = loader.extract_game_states(None).rounds
 
     assert round_['mvp'] == mvp
+
+
+class TestComputeSkillDb:
+  def test_records_the_newest_state_as_processed(self, tmp_path, monkeypatch):
+    monkeypatch.setattr(seasoncfg, 'SEASONS_TOML', SEASONS_TOML)
+    day = datetime.datetime(2022, 3, 1)
+    states = _make_three_round_game_states(day)
+    states.append(MockGameState(
+      timestamp=day, map_name='de_dust2', round_phase='freezetime',
+      previous_round_phase='over', players=states[-1].players))
+
+    log = GameStateLog(tmp_path / 'log')
+    with log.writer() as writer:
+      for game_state_id, state in enumerate(states, start=1):
+        entry = GameStateEntry(
+          game_state_id=game_state_id,
+          game_state=parse_game_state(state.to_json()))
+        entry.created_at.FromDatetime(day)
+        writer.append(entry)
+    manager = TestDBManager()
+    manager.add_game_states(states)
+
+    for loader in (RiegeliStateLoader(log),
+                   DatabaseStateLoader(manager.game_db)):
+      skill_db = sqlite3.connect(':memory:')
+      initialize_skill_db(skill_db)
+      with loader:
+        compute_skill_db(loader, skill_db)
+      assert get_game_state_progress(skill_db)[0] == 4, type(loader).__name__
 
 
 # ---------------------------------------------------------------------------
