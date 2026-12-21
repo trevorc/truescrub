@@ -27,7 +27,6 @@ from proto import season_service_pb2
 from proto import season_service_pb2_grpc
 from truescrub import db, seasoncfg
 from truescrub.application import SERVICES, GrpcService, GsiHttpService
-from truescrub.envconfig import SHARED_KEY
 from truescrub.interceptors import grpc_db_conn
 from truescrub.rpc import HighlightsServiceServicer, LeaderboardServiceServicer
 from truescrub.statewriter.state_writer import GameStateWriter
@@ -39,6 +38,7 @@ from truescrub.updater.state_loader import DatabaseStateLoader
 
 FIXTURE_PATH = pathlib.Path(__file__).parent / 'real_game_states_fixture.json'
 SEASONS_TOML = pathlib.Path(__file__).parent / 'sample_seasons.toml'
+SHARED_KEY = 'test-key'
 
 
 # ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@ import pathlib
 
 DATA_DIR = pathlib.Path(os.environ.get('TRUESCRUB_DATA_DIR', 'data'))
 LOG_LEVEL = os.environ.get('TRUESCRUB_LOG_LEVEL', 'DEBUG')
-SHARED_KEY = os.environ.get('TRUESCRUB_KEY', 'afohXaef9ighaeSh')
+SHARED_KEY = os.environ.get('TRUESCRUB_KEY')
 GAME_STATE_BACKEND = os.environ.get('TRUESCRUB_GAME_STATE_BACKEND', 'sqlite')
 
 SQLITE_TIMEOUT = float(os.environ.get('SQLITE_TIMEOUT', '30'))

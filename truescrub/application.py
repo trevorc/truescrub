@@ -324,6 +324,9 @@ def main(args: List[str]):
     updater.run()
     return
 
+  if not SHARED_KEY:
+    raise ValueError('TRUESCRUB_KEY is not set or is empty')
+
   with Watchdog(futures, interval=8.0), \
       QueueConsumerService(updater) as updater_service, \
       GsiHttpService(state_writer, SHARED_KEY, host=args.addr, port=args.port) \
