@@ -372,3 +372,26 @@ py_test(
         "@pypi//pytest",
     ],
 )
+
+py_test(
+    name = "test_diagnostics_db",
+    srcs = ["test_diagnostics_db.py"],
+    deps = [
+        "//truescrub:db",
+        "//truescrub:models",
+        "@pypi//pytest",
+    ],
+)
+
+py_test(
+    name = "test_state_summaries",
+    srcs = ["test_state_summaries.py"],
+    deps = [
+        "//truescrub:db",
+        "//truescrub/proto:game_state_py_pb2",
+        "//truescrub/statewriter",
+        "//truescrub/statewriter:state_parsing",
+        "//truescrub/updater:state_loader",
+        "@pypi//pytest",
+    ],
+)

@@ -10,7 +10,7 @@ from truescrub.proto.profile_pb2 import SkillGroupConfiguration
 from google.protobuf import json_format
 
 __all__ = ['SKILL_MEAN', 'SKILL_STDEV', 'Match', 'Player',
-           'SkillHistory', 'RoundRow',
+           'SkillHistory', 'RoundRow', 'GameStateSummary',
            'PlayerRoundStats', 'EvaluatedRound',
            'setup_trueskill']
 
@@ -103,6 +103,24 @@ class RoundRow:
   winner: int
   loser: int
   mvp: Optional[int]
+
+
+@dataclass(frozen=True, slots=True)
+class GameStateSummary:
+  game_state_id: int
+  create_time: datetime.datetime
+  provider_time: Optional[datetime.datetime]
+  map_name: Optional[str]
+  map_phase: Optional[str]
+  map_round: Optional[int]
+  round_phase: Optional[str]
+  win_team: Optional[str]
+  ct_score: Optional[int]
+  t_score: Optional[int]
+  ends_round: bool
+  allplayers_present: bool
+  ct_player_count: int
+  t_player_count: int
 
 
 @dataclass(frozen=True, slots=True)

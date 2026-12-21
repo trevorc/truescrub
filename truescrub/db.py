@@ -10,6 +10,7 @@ import trueskill
 
 from truescrub.envconfig import DATA_DIR, SQLITE_TIMEOUT
 from truescrub.models import Player, RoundRow, SkillHistory, PlayerRoundStats
+from truescrub.models import GameStateSummary
 from truescrub.models import SKILL_MEAN, SKILL_STDEV
 
 
@@ -114,6 +115,86 @@ def get_round_end_game_states(game_db, game_state_range) -> \
     ORDER BY game_state_id
     '''.format(where_clause), params):
         yield game_state_id, created_at, json.loads(game_state)
+
+
+GAME_STATE_SUMMARY_COLUMNS = '''
+    gs.game_state_id
+  , CAST(strftime('%s', gs.created_at) AS INTEGER)
+  , json_extract(gs.game_state, '$.provider.timestamp')
+  , json_extract(gs.game_state, '$.map.name')
+  , json_extract(gs.game_state, '$.map.phase')
+  , json_extract(gs.game_state, '$.map.round')
+  , json_extract(gs.game_state, '$.round.phase')
+  , json_extract(gs.game_state, '$.round.win_team')
+  , json_extract(gs.game_state, '$.map.team_ct.score')
+  , json_extract(gs.game_state, '$.map.team_t.score')
+  , json_extract(gs.game_state, '$.round.phase') IS 'over'
+    AND json_extract(gs.game_state, '$.previously.round.phase') IS 'live'
+  , EXISTS (SELECT 1 FROM json_each(gs.game_state, '$.allplayers'))
+  , (SELECT COUNT(*)
+     FROM json_each(gs.game_state, '$.allplayers')
+     WHERE json_extract(value, '$.team') = 'CT'
+       AND json_extract(value, '$.name') IS NOT 'unconnected')
+  , (SELECT COUNT(*)
+     FROM json_each(gs.game_state, '$.allplayers')
+     WHERE json_extract(value, '$.team') = 'T'
+       AND json_extract(value, '$.name') IS NOT 'unconnected')
+'''
+
+
+def from_unixtime(seconds: Optional[int]) -> Optional[datetime.datetime]:
+    if seconds is None:
+        return None
+    return datetime.datetime.fromtimestamp(seconds, tz=datetime.timezone.utc)
+
+
+def make_game_state_summary(row: tuple) -> GameStateSummary:
+    (game_state_id, create_time, provider_time, map_name, map_phase,
+     map_round, round_phase, win_team, ct_score, t_score, ends_round,
+     allplayers_present, ct_player_count, t_player_count) = row
+    return GameStateSummary(
+        game_state_id=game_state_id,
+        create_time=from_unixtime(create_time),
+        provider_time=from_unixtime(provider_time),
+        map_name=map_name,
+        map_phase=map_phase,
+        map_round=map_round,
+        round_phase=round_phase,
+        win_team=win_team,
+        ct_score=ct_score,
+        t_score=t_score,
+        ends_round=bool(ends_round),
+        allplayers_present=bool(allplayers_present),
+        ct_player_count=ct_player_count,
+        t_player_count=t_player_count,
+    )
+
+
+def get_game_state_summaries(game_db, game_state_range: Tuple[int, int]) \
+        -> Iterator[GameStateSummary]:
+    """Summarizes the game states in an inclusive id range, oldest first.
+
+    Rows are read lazily, so taking only the first costs one row.
+    """
+    rows = execute(game_db, '''
+    SELECT {}
+    FROM game_state gs
+    WHERE gs.game_state_id BETWEEN ? AND ?
+    ORDER BY gs.game_state_id
+    '''.format(GAME_STATE_SUMMARY_COLUMNS), game_state_range)
+    return map(make_game_state_summary, rows)
+
+
+def get_last_game_state_summary(game_db) -> Optional[GameStateSummary]:
+    try:
+        row = execute_one(game_db, '''
+        SELECT {}
+        FROM game_state gs
+        WHERE gs.game_state_id = (SELECT MAX(game_state_id) FROM game_state)
+        '''.format(GAME_STATE_SUMMARY_COLUMNS))
+    except StopIteration:
+        return None
+    return make_game_state_summary(row)
 
 
 def initialize_game_db(game_db):
