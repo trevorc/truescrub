@@ -398,3 +398,67 @@ jest_test(
     ],
     node_modules = "//:node_modules",
 )
+
+ts_library(
+    name = "status",
+    srcs = ["status.ts"],
+    visibility = ["//client:__subpackages__"],
+    deps = [
+        ":skill_group",
+        "//:node_modules/@bufbuild/protobuf",
+        "//proto:diagnostics_service_js",
+        "//truescrub/proto:profile_js",
+    ],
+)
+
+ts_library(
+    name = "status_page",
+    srcs = ["StatusPage.tsx"],
+    visibility = ["//client:__subpackages__"],
+    deps = [
+        ":status",
+        "//:node_modules/@bufbuild/protobuf",
+        "//:node_modules/@connectrpc/connect",
+        "//:node_modules/@connectrpc/connect-query",
+        "//:node_modules/@tanstack/react-query",
+        "//:node_modules/@tanstack/react-router",
+        "//:node_modules/@types/react",
+        "//:node_modules/@types/react-dom",
+        "//:node_modules/react",
+        "//:node_modules/react-dom",
+        "//client:root_route_ts",
+        "//client/components:error_state",
+        "//client/components:loading_state",
+        "//proto:diagnostics_service_js",
+        "//truescrub/proto:profile_js",
+        "//truescrub/proto:skill_groups_json",
+    ],
+)
+
+ts_library(
+    name = "status_test_lib",
+    testonly = True,
+    srcs = ["status.test.ts"],
+    tsconfig = "//:tsconfig_test",
+    deps = [
+        ":status",
+        "//:node_modules/@bufbuild/protobuf",
+        "//:node_modules/@types/jest",
+        "//:node_modules/@types/node",
+        "//proto:diagnostics_service_js",
+        "//truescrub/proto:profile_js",
+    ],
+)
+
+jest_test(
+    name = "status_test",
+    config = "//:jest.config.js",
+    data = [
+        ":status_test_lib",
+        "//:jest_config",
+        "//:node_modules/jest-environment-jsdom",
+        "//client:file_mock",
+        "//client:test_setup",
+    ],
+    node_modules = "//:node_modules",
+)

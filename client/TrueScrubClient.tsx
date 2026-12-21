@@ -9,6 +9,7 @@ import {indexRoute} from "client/pages/HomePage.js";
 import {leaderboardRoute, leaderboardSeasonRoute} from "client/pages/LeaderboardPage.js";
 import {profileRoute, profileOverviewRoute, profileMatchesRoute, profileTeamRecordsRoute} from "client/pages/ProfilePage.js";
 import {skillGroupsRoute} from "client/pages/SkillGroupsPage.js";
+import {statusRoute} from "client/pages/StatusPage.js";
 import {rootRoute} from "client/RootRoute.js";
 
 
@@ -26,6 +27,7 @@ export const routeTree = rootRoute.addChildren([
     profileTeamRecordsRoute,
   ]),
   skillGroupsRoute,
+  statusRoute,
 ]);
 
 export const router = createRouter({

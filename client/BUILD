@@ -85,6 +85,7 @@ ts_library(
         "//client/pages:not_found_page",
         "//client/pages:profile_page",
         "//client/pages:skill_groups_page",
+        "//client/pages:status_page",
     ],
 )
 
