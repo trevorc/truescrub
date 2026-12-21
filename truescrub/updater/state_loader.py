@@ -60,7 +60,7 @@ class DatabaseStateLoader(StateLoader):
 
 ROUND_END_FIELDS = FieldMask(paths=[
   'game_state_id',
-  'game_state.provider.timestamp',
+  'created_at',
   'game_state.map.name',
   'game_state.map.phase',
   'game_state.round.phase',

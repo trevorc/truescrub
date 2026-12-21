@@ -141,10 +141,12 @@ class TestDBManager:
     game_state_ids = []
 
     for gs in game_states:
-      # Convert to JSON string and insert
-      gs_json = json.dumps(gs.to_json())
-      game_state_id = insert_game_state(self.game_db, gs_json)
-      game_state_ids.append(game_state_id)
+      received = datetime.datetime.fromtimestamp(
+        gs.timestamp, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+      cursor = self.game_db.execute(
+        'INSERT INTO game_state (created_at, game_state) VALUES (?, ?)',
+        (received, json.dumps(gs.to_json())))
+      game_state_ids.append(cursor.lastrowid)
 
     self.game_db.commit()
     return game_state_ids

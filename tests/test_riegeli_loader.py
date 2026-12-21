@@ -205,7 +205,7 @@ class TestBackendParity:
         entry = GameStateEntry(
           game_state_id=game_state_id,
           game_state=parse_game_state(state.to_json()))
-        entry.created_at.FromDatetime(day)
+        entry.created_at.FromSeconds(state.timestamp)
         writer.append(entry)
     with RiegeliStateLoader(log) as loader:
       riegeli = loader.extract_game_states(None)

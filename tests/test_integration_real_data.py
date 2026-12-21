@@ -157,6 +157,12 @@ def _drain_writer(writer):
   writer.run()
 
 
+def _first_round_date(skill_db) -> datetime.date:
+  created_at, = db.execute_one(
+    skill_db, 'SELECT created_at FROM rounds ORDER BY round_id LIMIT 1')
+  return datetime.date.fromisoformat(created_at[:10])
+
+
 def _run_updater(skill_db, sink):
   """Synchronously drive the updater logic using the messages recorded
   by the writer's sink."""
@@ -201,7 +207,8 @@ class TestRealDataPipeline:
     # 4. Query the leaderboard via gRPC servicer.
     with set_context_var(grpc_db_conn, skill_db):
       servicer = LeaderboardServiceServicer()
-      request = leaderboard_service_pb2.GetLeaderboardRequest(season_id=1)
+      request = leaderboard_service_pb2.GetLeaderboardRequest(
+        season_id=db.get_last_round_season(skill_db))
       context = MagicMock()
       response = servicer.GetLeaderboard(request, context)
 
@@ -230,8 +237,7 @@ class TestRealDataPipeline:
     _drain_writer(writer)
     _run_updater(skill_db, sink)
 
-    ts = real_game_states[0]['provider']['timestamp']
-    dt = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
+    dt = _first_round_date(skill_db)
 
     servicer = HighlightsServiceServicer()
     req = highlights_service_pb2.GetDailyHighlightsRequest(
@@ -253,8 +259,7 @@ class TestRealDataPipeline:
     _drain_writer(writer)
     _run_updater(skill_db, sink)
 
-    ts = real_game_states[0]['provider']['timestamp']
-    dt = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
+    dt = _first_round_date(skill_db)
 
     servicer = HighlightsServiceServicer()
     req = highlights_service_pb2.GetDailyHighlightsRequest(

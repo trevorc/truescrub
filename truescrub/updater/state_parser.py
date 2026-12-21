@@ -87,8 +87,7 @@ def parse_roundover_transition(
         for player in players
     ]
 
-    created_at = datetime.datetime.fromtimestamp(
-        game_state.provider.timestamp.seconds, tz=datetime.timezone.utc)
+    created_at = entry.created_at.ToDatetime(tzinfo=datetime.timezone.utc)
 
     season_starts = [datetime.datetime.combine(
         start_date, datetime.time.min, tzinfo=datetime.timezone.utc)
